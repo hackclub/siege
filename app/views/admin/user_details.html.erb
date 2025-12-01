@@ -936,7 +936,7 @@
             <h3 style="color: #dc2626; font-size: 1.1rem; margin-bottom: 1rem; font-weight: 600;">Unfulfilled Purchases (<%= @unfulfilled_purchases.count %>)</h3>
             <div style="display: grid; gap: 1rem;">
               <% @unfulfilled_purchases.each do |purchase| %>
-                <div style="background: rgba(254, 226, 226, 0.3); border: 1px solid rgba(220, 38, 38, 0.2); border-radius: 12px; padding: 1.5rem;">
+                <div id="purchase-<%= purchase.id %>" style="background: rgba(254, 226, 226, 0.3); border: 1px solid rgba(220, 38, 38, 0.2); border-radius: 12px; padding: 1.5rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                     <div>
                       <h4 style="margin: 0; color: #402b20; font-size: 1.1rem;"><%= purchase.item_name %></h4>
@@ -971,7 +971,7 @@
             <h3 style="color: #059669; font-size: 1.1rem; margin-bottom: 1rem; font-weight: 600;">Fulfilled Purchases (<%= @fulfilled_purchases.count %>)</h3>
             <div style="display: grid; gap: 1rem;">
               <% @fulfilled_purchases.each do |purchase| %>
-                <div style="background: rgba(209, 250, 229, 0.3); border: 1px solid rgba(5, 150, 105, 0.2); border-radius: 12px; padding: 1.5rem;">
+                <div id="purchase-<%= purchase.id %>" style="background: rgba(209, 250, 229, 0.3); border: 1px solid rgba(5, 150, 105, 0.2); border-radius: 12px; padding: 1.5rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                     <div>
                       <h4 style="margin: 0; color: #402b20; font-size: 1.1rem;"><%= purchase.item_name %></h4>

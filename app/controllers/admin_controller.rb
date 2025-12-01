@@ -750,9 +750,9 @@ class AdminController < ApplicationController
     end
     
     if purchase.update(fulfilled: true)
-      redirect_to admin_user_details_path(purchase.user), notice: "Time travelling mercenary marked as used (fulfilled)."
+      redirect_to admin_user_details_path(purchase.user, anchor: "purchase-#{purchase.id}"), notice: "Time travelling mercenary marked as used (fulfilled)."
     else
-      redirect_to admin_user_details_path(purchase.user), alert: "Failed to mark as used."
+      redirect_to admin_user_details_path(purchase.user, anchor: "purchase-#{purchase.id}"), alert: "Failed to mark as used."
     end
   end
 
