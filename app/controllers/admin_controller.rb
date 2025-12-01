@@ -543,7 +543,11 @@ class AdminController < ApplicationController
     @current_week_seconds = @user.decorate.week_seconds(view_context.current_week_number)
     @current_week_mercenary_count = view_context.mercenary_count_for_week(@user, view_context.current_week_number)
     @current_week_effective_goal = view_context.effective_hour_goal(@user, view_context.current_week_number)
-    @current_week_progress = (@current_week_seconds / (@current_week_effective_goal * 3600.0) * 100).round(1)
+    @current_week_progress = if @current_week_effective_goal > 0
+                               (@current_week_seconds / (@current_week_effective_goal * 3600.0) * 100).round(1)
+                             else
+                               100
+                             end
     @current_week_readable = view_context.format_time_from_seconds(@current_week_seconds)
 
     # Get user's total coins and project count

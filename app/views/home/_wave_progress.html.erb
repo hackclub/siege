@@ -1,9 +1,31 @@
 <% week_secs = @week_secs_for_wave || 0 %>
-<% effective_goal_secs_top = current_week_effective_hour_goal * 3600 %>
-<% siege_complete = week_secs >= effective_goal_secs_top %>
-<% pillage_secs = Flipper.enabled?(:preparation_phase, current_user) ? week_secs : [week_secs - effective_goal_secs_top, 0].max %>
-<% pillage_hours = (pillage_secs / 3600).floor %>
-<% pillage_minutes = ((pillage_secs % 3600) / 60).round %>
+<% raw_goal_hours = current_week_effective_hour_goal.to_f %>
+
+<% if raw_goal_hours <= 0 %>
+  <% effective_goal_secs_top = 0 %>
+  <% siege_complete = true %>
+  <% pillage_secs = week_secs %>
+  <% pillage_hours = (pillage_secs / 3600).floor %>
+  <% pillage_minutes = ((pillage_secs % 3600) / 60).round %>
+  <% percent = 100 %>
+  <% pct = 100.0 %>
+  <% marker_x = 100 %>
+<% else %>
+  <% effective_goal_secs_top = raw_goal_hours * 3600 %>
+  <% siege_complete = week_secs >= effective_goal_secs_top %>
+  <% pillage_secs = Flipper.enabled?(:preparation_phase, current_user) ? week_secs : [week_secs - effective_goal_secs_top, 0].max %>
+  <% pillage_hours = (pillage_secs / 3600).floor %>
+  <% pillage_minutes = ((pillage_secs % 3600) / 60).round %>
+  <% if Flipper.enabled?(:preparation_phase, current_user) %>
+    <% percent = 100 %>
+    <% pct = 100 %>
+    <% marker_x = 100 %>
+  <% else %>
+    <% percent = siege_complete ? 100 : [(week_secs.to_f / effective_goal_secs_top * 100), 100].min %>
+    <% pct = percent.to_f.clamp(0,100) %>
+    <% marker_x = pct %>
+  <% end %>
+<% end %>
 
 <div class="home-center">
   <% if Flipper.enabled?(:preparation_phase, current_user) %>
@@ -14,15 +36,6 @@
     <span class="home-progress-top">you're <%= ((week_secs.to_f / effective_goal_secs_top) * 100).round(1) %>% of the way there!</span>
   <% end %>
 </div>
-<% if Flipper.enabled?(:preparation_phase, current_user) %>
-  <% percent = 100 %>
-  <% pct = 100 %>
-  <% marker_x = 100 %>
-<% else %>
-  <% percent = siege_complete ? 100 : [(week_secs.to_f / effective_goal_secs_top * 100), 100].min %>
-  <% pct = percent.to_f.clamp(0,100) %>
-  <% marker_x = pct %>
-<% end %>
 <% if Flipper.enabled?(:preparation_phase, current_user) %>
   <!-- Preparation Phase: Meeple on castle with coins around -->
   <svg class="home-wave" viewBox="0 0 600 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-final-percent="<%= pct %>">
