@@ -1,0 +1,24 @@
+<div id="purchase-<%= purchase.id %>" style="background: <%= purchase.fulfilled? ? 'rgba(209, 250, 229, 0.3)' : 'rgba(254, 226, 226, 0.3)' %>; border: 1px solid <%= purchase.fulfilled? ? 'rgba(5, 150, 105, 0.2)' : 'rgba(220, 38, 38, 0.2)' %>; border-radius: 12px; padding: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <div>
+      <h4 style="margin: 0; color: #402b20; font-size: 1.1rem;"><%= purchase.item_name %></h4>
+      <p style="margin: 0.25rem 0 0 0; color: #6b5b4a; font-size: 0.9rem;">
+        Purchased: <%= purchase.purchased_at.strftime("%B %d, %Y at %I:%M %p") %>
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <span style="padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 500; background: <%= purchase.fulfilled? ? '#d1fae5' : '#fef3c7' %>; color: <%= purchase.fulfilled? ? '#065f46' : '#92400e' %>;">
+        <%= purchase.fulfilled? ? "Fulfilled" : "Unfulfilled" %>
+      </span>
+      <span style="padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 500; background: #dbeafe; color: #1e40af;">
+        <%= purchase.coins_spent %> 🪙
+      </span>
+    </div>
+  </div>
+  <div style="text-align: center; display: flex; gap: 0.5rem; justify-content: center;">
+    <%= link_to "View Details", admin_shop_purchase_details_path(purchase), style: "display: inline-block; padding: 0.5rem 1rem; background: #402b20; color: white; text-decoration: none; border-radius: 6px; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;" %>
+    <% if purchase.item_name == "Time travelling mercenary" %>
+      <%= button_to "Mark as Used", admin_mark_time_traveller_used_path(purchase), method: :post, data: { confirm: "Are you sure you want to mark this time travelling mercenary as used?" }, style: "padding: 0.5rem 1rem; background: #f59e0b; color: white; border: none; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: background 0.2s;" %>
+    <% end %>
+  </div>
+</div>

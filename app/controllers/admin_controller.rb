@@ -750,7 +750,14 @@ class AdminController < ApplicationController
     end
     
     if purchase.update(fulfilled: true)
-      redirect_to admin_user_details_path(purchase.user, anchor: "purchase-#{purchase.id}"), notice: "Time travelling mercenary marked as used (fulfilled)."
+      @unfulfilled_count = purchase.user.shop_purchases.unfulfilled.count
+      @fulfilled_count = purchase.user.shop_purchases.fulfilled.count
+      @purchase = purchase
+
+      respond_to do |format|
+        format.turbo_stream
+        format.html { redirect_to admin_user_details_path(purchase.user, anchor: "purchase-#{purchase.id}"), notice: "Time travelling mercenary marked as used (fulfilled)." }
+      end
     else
       redirect_to admin_user_details_path(purchase.user, anchor: "purchase-#{purchase.id}"), alert: "Failed to mark as used."
     end

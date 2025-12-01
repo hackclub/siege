@@ -1,0 +1,4 @@
+<%= turbo_stream.remove "purchase-#{@purchase.id}" %>
+<%= turbo_stream.append "fulfilled-purchases", partial: "admin/shop_purchases/purchase_card", locals: { purchase: @purchase } %>
+<%= turbo_stream.update "unfulfilled-count", @unfulfilled_count %>
+<%= turbo_stream.update "fulfilled-count", @fulfilled_count %>
