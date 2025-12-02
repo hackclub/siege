@@ -727,7 +727,9 @@
         <span data-catacombs-target="userCoinsDisplay">0</span>
       </div>
       <h2 class="betting-title" id="betting-title" data-catacombs-target="bettingTitle"><%= @personal_bet ? "Your personal bet" : "Place a personal bet" %></h2>
+      <!-- Global betting disabled
       <button class="betting-mode-switch" id="betting-mode-toggle" data-catacombs-target="bettingModeToggle" onclick="toggleBettingMode()">Global</button>
+      -->
     </div>
   
   <% if @personal_bet %>
@@ -798,72 +800,7 @@
     <% end %>
   <% end %>
 
-  <% if @global_bet %>
-    <div class="global-betting-content" id="global-betting-content" data-catacombs-target="globalBettingContent">
-      <div class="bet-info">
-        <div class="global-stat">Your prediction: <span class="global-stat-value"><%= @global_bet.predicted_hours.to_i %></span>h</div>
-        <div class="global-stat">Coins bet: <span class="global-stat-value"><%= @global_bet.coin_amount.to_i %></span></div>
-        <div class="global-payout">Estimated payout: <span class="global-payout-value"><%= @global_bet.estimated_payout.to_i %></span> coins</div>
-        
-        <div class="bet-progress">
-          <div class="bet-progress-label">Global progress:</div>
-          <div class="bet-progress-bar">
-            <div class="bet-progress-fill" style="width: <%= [(@current_global_hours / @global_bet.predicted_hours * 100).round(1), 100].min %>%"></div>
-          </div>
-          <div class="bet-progress-text"><%= @current_global_hours %>h / <%= @global_bet.predicted_hours.to_i %>h</div>
-        </div>
-        
-        <div class="betting-actions">
-          <% if @current_global_hours >= @global_bet.predicted_hours %>
-            <button class="betting-button" id="collect-global-bet-btn" onclick="collectGlobalBet()" <%= 'disabled' if @global_bet.paid_out? %>>
-              <%= @global_bet.paid_out? ? 'Collected' : 'Collect Bet' %>
-            </button>
-          <% end %>
-          <button class="betting-button" onclick="closeBettingInterface()">Close</button>
-        </div>
-      </div>
-    </div>
-  <% else %>
-    <div class="global-betting-content" id="global-betting-content" data-catacombs-target="globalBettingContent">
-    <% unless @is_betting_day %>
-      <div style="text-align: center; padding: 2rem;">
-        <p style="font-size: 1.2rem; color: #402b20; margin-bottom: 1rem;">Betting is only available Monday through Thursday.</p>
-        <p style="color: #6b5b4a;">Come back on Monday to place your bet!</p>
-        <div class="betting-actions" style="margin-top: 2rem;">
-          <button class="betting-button" onclick="closeBettingInterface()">Close</button>
-        </div>
-      </div>
-    <% else %>
-    <div class="global-stat">
-      Hours shipped last week: <span class="global-stat-value" id="last-week-hours">Loading...</span>
-    </div>
-    
-    <div class="global-prediction">
-      <div class="global-prediction-label">
-        Your prediction: <span class="global-prediction-value" id="hours-prediction-display">1000</span>h
-      </div>
-      <input type="range" min="1" max="2000" value="1000" class="bet-slider" id="hours-prediction-slider" oninput="updateHoursPrediction(this.value)">
-      <div class="global-multiplier">
-        Multiplier: <span class="global-multiplier-value" id="global-multiplier-display">1.5x</span>
-      </div>
-    </div>
-    
-    <div class="bet-slider-container">
-      <div class="bet-slider-label">Bet Amount: <span id="global-bet-amount-display">25</span> coins</div>
-      <input type="range" min="1" max="200" value="25" class="bet-slider" id="global-bet-slider" oninput="updateGlobalBetAmount(this.value)">
-    </div>
-    
-    <div class="global-payout">
-      Estimated payout: <span class="global-payout-value" id="global-payout-display">38</span> coins
-    </div>
-    
-    <div class="betting-actions">
-      <button class="betting-button" id="submit-global-bet-button" onclick="submitGlobalBet()">Place Bet</button>
-      <button class="betting-button" onclick="closeBettingInterface()">Cancel</button>
-    </div>
-    </div>
-    <% end %>
-  <% end %>
+  <!-- Global betting disabled -->
 </div>
 <% end %>
 
@@ -1257,13 +1194,18 @@ let isBettingDay = <%= @is_betting_day ? 'true' : 'false' %>;
 let availableWindows = <%= @available_windows.map { |w| { type: w.window_type, name: w.name } }.to_json.html_safe %>;
 let currentWindowIndex = 0;
 
-async function loadUserCoins() {
+async function loadUserCoins(retries = 3) {
   try {
     const response = await fetch('/market/user_coins', {
       headers: {
         'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
       }
     });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
     const data = await response.json();
     userCoins = data.coins || 0;
     document.getElementById('user-coins-display').textContent = userCoins;
@@ -1280,6 +1222,13 @@ async function loadUserCoins() {
     updateBetButtonState();
   } catch (error) {
     console.error('Failed to load user coins:', error);
+    
+    if (retries > 0) {
+      console.log(`Retrying loadUserCoins... (${retries} attempts left)`);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      return loadUserCoins(retries - 1);
+    }
+
     userCoins = 0;
   }
 }
@@ -1488,6 +1437,10 @@ async function submitBet() {
 }
 
 function toggleBettingMode() {
+  // Global betting is disabled
+  return;
+  
+  /*
   const toggle = document.getElementById('betting-mode-toggle');
   const title = document.getElementById('betting-title');
   const personalContent = document.getElementById('personal-betting-content');
@@ -1511,6 +1464,7 @@ function toggleBettingMode() {
     personalContent.classList.remove('hidden');
     globalContent.classList.remove('visible');
   }
+  */
 }
 
 function updateHoursPrediction(value) {

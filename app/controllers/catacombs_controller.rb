@@ -203,6 +203,10 @@ class CatacombsController < ApplicationController
   end
 
   def place_global_bet
+    # Global betting is currently disabled
+    render json: { success: false, message: "Global betting is currently disabled" }, status: :forbidden
+    return
+
     # Check if betting is enabled
     unless Flipper.enabled?(:betting, current_user)
       render json: { success: false, message: "Betting is not currently available" }, status: :forbidden

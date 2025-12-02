@@ -1,7 +1,7 @@
 class MarketController < ApplicationController
   before_action :require_authentication
   before_action :require_address, only: [ :purchase, :set_main_device ]
-  before_action :check_market_enabled
+  before_action :check_market_enabled, except: [:user_coins]
   before_action :check_not_banned
 
   def index

@@ -615,7 +615,7 @@ export default class extends Controller {
     this.loadShopItems();
   }
 
-  async loadUserCoins() {
+  async loadUserCoins(retries = 3) {
     try {
       const response = await fetch("/market/user_coins", {
         headers: {
@@ -623,6 +623,11 @@ export default class extends Controller {
             .content,
         },
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       const data = await response.json();
       this.userCoins = data.coins || 0;
       if (this.hasUserCoinsDisplayTarget) {
@@ -631,6 +636,13 @@ export default class extends Controller {
       this.updateBetButtonState();
     } catch (error) {
       console.error("Failed to load user coins:", error);
+      
+      if (retries > 0) {
+        console.log(`Retrying loadUserCoins... (${retries} attempts left)`);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        return this.loadUserCoins(retries - 1);
+      }
+
       this.userCoins = 0;
     }
   }
