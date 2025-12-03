@@ -75,7 +75,7 @@ class MarketController < ApplicationController
       coins_spent = 50
     else
       # Check if it's a tech tree item
-      tech_tree_item = get_tech_tree_item(item_name)
+      tech_tree_item = get_tech_tree_item(item_name, current_user)
       if tech_tree_item
         # Check purchase limits (static, dynamic, or infinite)
         purchased_count = current_user.shop_purchases.where(item_name: item_name).count
@@ -322,7 +322,7 @@ class MarketController < ApplicationController
       false # Keep as unfulfilled by default
     else
       # Check if it's a tech tree item
-      tech_tree_item = get_tech_tree_item(item_name)
+      tech_tree_item = get_tech_tree_item(item_name, current_user)
       if tech_tree_item
         true # Tech tree items are auto-fulfilled
       else
@@ -339,20 +339,46 @@ class MarketController < ApplicationController
     end
   end
 
-  def get_tech_tree_item(item_name)
+  def get_tech_tree_item(item_name, user = nil)
     # Load from JSON file instead of hardcoded hash
     tech_tree_data = JSON.parse(File.read(Rails.root.join("config", "tech_tree_data.json")))
 
-    # Search through all categories and devices to find the item
+    # If user has a main device, search specifically in that device's branch first
+    if user&.main_device
+      tech_tree_data.each do |category_name, category_data|
+        next unless category_data["branches"]
+        
+        # Check if the user's main device exists in this category's branches
+        if category_data["branches"][user.main_device]
+          category_data["branches"][user.main_device].each do |direction, item|
+            if item["title"] == item_name
+              max_p = item.key?("maxPurchases") ? item["maxPurchases"] : 1
+              return {
+                price: item["price"] || 0,
+                maxPurchases: max_p,
+                dynamicMaxPurchases: item["dynamicMaxPurchases"],
+                requires: item["requires"]
+              }.compact
+            end
+          end
+        end
+      end
+    end
+
+    # Fallback: Search through all categories and devices to find the item
     tech_tree_data.each do |category_name, category_data|
       next unless category_data["branches"]
 
       category_data["branches"].each do |device_name, device_branches|
+        # Skip if we already checked this device above (optimization)
+        next if user&.main_device && device_name == user.main_device
+
         device_branches.each do |direction, item|
           if item["title"] == item_name
+            max_p = item.key?("maxPurchases") ? item["maxPurchases"] : 1
             return {
               price: item["price"] || 0,
-              maxPurchases: item["maxPurchases"],
+              maxPurchases: max_p,
               dynamicMaxPurchases: item["dynamicMaxPurchases"],
               requires: item["requires"]
             }.compact
