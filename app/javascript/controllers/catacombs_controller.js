@@ -654,7 +654,7 @@ export default class extends Controller {
       const response = await fetch("/catacombs/shop_items");
       const data = await response.json();
 
-      this.userCoins = data.user_coins || 0;
+      this.userCoins = data.coins || 0;
       if (this.hasShopUserCoinsDisplayTarget) {
         this.shopUserCoinsDisplayTarget.textContent = this.userCoins;
       }
@@ -857,7 +857,7 @@ export default class extends Controller {
       const response = await fetch("/catacombs/raffle_info");
       const data = await response.json();
 
-      this.userCoins = data.user_coins || 0;
+      this.userCoins = data.coins || 0;
       if (this.hasRaffleUserCoinsDisplayTarget) {
         this.raffleUserCoinsDisplayTarget.textContent = this.userCoins;
       }

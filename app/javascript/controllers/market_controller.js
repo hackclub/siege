@@ -989,7 +989,7 @@ export default class extends Controller {
       line.setAttribute('class', 'tech-edge')
       
       const toNode = edge.to
-      const purchased = this.techTreePurchases[toNode.title] || 0
+      const purchased = this.techTreePurchases[toNode.id] || 0
       const isLocked = !this.isNodeAvailable(toNode, nodes)
       
       if (isLocked) line.classList.add('locked')
@@ -1016,8 +1016,22 @@ export default class extends Controller {
     if (!node.requires) return true
     
     const reqTitles = node.requires.split(',').map(s => s.trim())
+    
+    // We need to check if requirements are met.
+    // The `requires` field uses Titles (e.g., "CPU Upgrade").
+    // We need to resolve Titles to IDs in the current tree to check `techTreePurchases` by ID.
+    
     return reqTitles.every(reqTitle => {
-      return (this.techTreePurchases[reqTitle] || 0) > 0
+      // Find the node with this title in the current tree (allNodes)
+      const reqNode = allNodes.find(n => n.title === reqTitle)
+      
+      if (reqNode) {
+        return (this.techTreePurchases[reqNode.id] || 0) > 0
+      }
+      
+      // Fallback if node not found in current tree
+      console.warn(`Requirement node '${reqTitle}' not found in current tree`)
+      return false
     })
   }
 
@@ -1027,13 +1041,30 @@ export default class extends Controller {
       if (match) {
         const baseTitle = match[1].trim()
         const additional = parseInt(match[2], 10)
-        const basePurchased = this.techTreePurchases[baseTitle] || 0
+        
+        // Look up the ID for `baseTitle`
+        let foundId = null
+        if (this.techTreeData && this.viewingDeviceType && this.currentBranchId) {
+             const branch = this.techTreeData[this.viewingDeviceType].branches[this.currentBranchId]
+             for (const key in branch) {
+                 if (branch[key].title === baseTitle) {
+                     foundId = branch[key].id
+                     break
+                 }
+             }
+        }
+        
+        const basePurchased = foundId ? (this.techTreePurchases[foundId] || 0) : 0
         return basePurchased + additional
       }
     }
     
-    if (node.maxPurchases === null || node.maxPurchases === undefined) {
+    if (node.maxPurchases === null) {
       return Infinity
+    }
+
+    if (node.maxPurchases === undefined) {
+      return 1
     }
     
     return node.maxPurchases
@@ -1106,7 +1137,7 @@ export default class extends Controller {
       return
     }
     
-    const purchased = this.techTreePurchases[node.title] || 0
+    const purchased = this.techTreePurchases[node.id] || 0
     const maxPurchases = this.calculateMaxPurchases(node)
     
     if (maxPurchases !== Infinity && purchased >= maxPurchases) {
@@ -1124,7 +1155,7 @@ export default class extends Controller {
           'X-CSRF-Token': this.csrfToken
         },
         body: JSON.stringify({
-          item_name: node.title,
+          item_name: node.id,
           coins_spent: node.price
         })
       })
@@ -1133,7 +1164,7 @@ export default class extends Controller {
       if (data.success) {
         this.showStatus('confirmation', data.message || 'Purchase successful!')
         this.userCoins -= node.price
-        this.techTreePurchases[node.title] = (this.techTreePurchases[node.title] || 0) + 1
+        this.techTreePurchases[node.id] = (this.techTreePurchases[node.id] || 0) + 1
         this.updateTechTreeCoins()
         this.closeTechNodeModal()
         this.renderTechTree()
@@ -1246,7 +1277,7 @@ export default class extends Controller {
     const branches = deviceData.branches[this.userMainDeviceBranchId]
     
     for (const [direction, nodeData] of Object.entries(branches)) {
-      if (this.techTreePurchases[nodeData.title] > 0) {
+      if (this.techTreePurchases[nodeData.id] > 0) {
         return true
       }
     }

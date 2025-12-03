@@ -353,21 +353,22 @@ class User < ApplicationRecord
   def refund_tech_tree_purchases
     # Load tech tree data to get the list of actual tech tree items
     tech_tree_data = JSON.parse(File.read(Rails.root.join("config", "tech_tree_data.json")))
-    tech_tree_item_names = []
+    tech_tree_item_identifiers = []
 
-    # Extract all tech tree item names
+    # Extract all tech tree item identifiers (titles and IDs for compatibility)
     tech_tree_data.each do |category_name, category_data|
       next unless category_data["branches"]
 
       category_data["branches"].each do |device_name, device_branches|
         device_branches.each do |direction, item|
-          tech_tree_item_names << item["title"] if item["title"]
+          tech_tree_item_identifiers << item["title"] if item["title"]
+tech_tree_item_identifiers << item["id"] if item["id"]
         end
       end
     end
 
-    # Find purchases that match tech tree items
-    tech_tree_purchases = shop_purchases.where(item_name: tech_tree_item_names)
+    # Find purchases that match tech tree items (by name OR id)
+    tech_tree_purchases = shop_purchases.where(item_name: tech_tree_item_identifiers)
     total_refund = 0
 
     tech_tree_purchases.each do |purchase|

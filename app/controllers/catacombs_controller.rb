@@ -367,7 +367,7 @@ class CatacombsController < ApplicationController
       }
     end
     
-    render json: { items: items, user_coins: current_user.coins }
+    render json: { items: items, coins: current_user.coins }
   end
 
   def purchase_shop_item
@@ -428,7 +428,7 @@ class CatacombsController < ApplicationController
     render json: { 
       raffle_item_name: raffle_item_name,
       user_tickets: user_tickets,
-      user_coins: current_user.coins
+      coins: current_user.coins
     }
   end
 

@@ -1,7 +1,7 @@
 <div id="purchase-<%= purchase.id %>" style="background: <%= purchase.fulfilled? ? 'rgba(209, 250, 229, 0.3)' : 'rgba(254, 226, 226, 0.3)' %>; border: 1px solid <%= purchase.fulfilled? ? 'rgba(5, 150, 105, 0.2)' : 'rgba(220, 38, 38, 0.2)' %>; border-radius: 12px; padding: 1.5rem;">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
     <div>
-      <h4 style="margin: 0; color: #402b20; font-size: 1.1rem;"><%= purchase.item_name %></h4>
+      <h4 style="margin: 0; color: #402b20; font-size: 1.1rem;"><%= format_shop_item_name(purchase.item_name) %></h4>
       <p style="margin: 0.25rem 0 0 0; color: #6b5b4a; font-size: 0.9rem;">
         Purchased: <%= purchase.purchased_at.strftime("%B %d, %Y at %I:%M %p") %>
       </p>

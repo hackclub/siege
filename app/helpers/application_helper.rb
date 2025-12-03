@@ -540,4 +540,25 @@ module ApplicationHelper
       content_tag(:span, "Invalid #{text}", class: options[:class] ? "#{options[:class]} disabled" : "disabled")
     end
   end
+
+  def format_shop_item_name(name)
+    # Load tech tree data to look up IDs
+    tech_tree_data = JSON.parse(File.read(Rails.root.join("config", "tech_tree_data.json")))
+    
+    # Search through all categories and devices
+    tech_tree_data.each do |category_name, category_data|
+      next unless category_data["branches"]
+
+      category_data["branches"].each do |device_name, device_branches|
+        device_branches.each do |direction, item|
+          if item["id"] == name
+            return item["title"]
+          end
+        end
+      end
+    end
+
+    # Return original name if not found (for non-tech-tree items or legacy records)
+    name
+  end
 end
