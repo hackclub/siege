@@ -913,7 +913,7 @@ export default class extends Controller {
     nodeEl.style.top = `${node.y}px`
     nodeEl.setAttribute('data-node-id', node.id)
     
-    const purchased = this.techTreePurchases[node.title] || 0
+    const purchased = this.techTreePurchases[node.id] || this.techTreePurchases[node.title] || 0
     const maxPurchases = this.calculateMaxPurchases(node)
     const isLocked = !this.isNodeAvailable(node, allNodes)
     const isMaxed = maxPurchases !== Infinity && purchased >= maxPurchases
@@ -989,7 +989,7 @@ export default class extends Controller {
       line.setAttribute('class', 'tech-edge')
       
       const toNode = edge.to
-      const purchased = this.techTreePurchases[toNode.id] || 0
+      const purchased = this.techTreePurchases[toNode.id] || this.techTreePurchases[toNode.title] || 0
       const isLocked = !this.isNodeAvailable(toNode, nodes)
       
       if (isLocked) line.classList.add('locked')
@@ -1026,7 +1026,8 @@ export default class extends Controller {
       const reqNode = allNodes.find(n => n.title === reqTitle)
       
       if (reqNode) {
-        return (this.techTreePurchases[reqNode.id] || 0) > 0
+        // Check by ID (preferred) or title (legacy compatibility)
+        return (this.techTreePurchases[reqNode.id] || 0) > 0 || (this.techTreePurchases[reqNode.title] || 0) > 0
       }
       
       // Fallback if node not found in current tree
@@ -1054,7 +1055,10 @@ export default class extends Controller {
              }
         }
         
-        const basePurchased = foundId ? (this.techTreePurchases[foundId] || 0) : 0
+        // Check by ID (preferred) or title (legacy compatibility)
+        const basePurchased = foundId 
+          ? ((this.techTreePurchases[foundId] || 0) + (this.techTreePurchases[baseTitle] || 0)) 
+          : (this.techTreePurchases[baseTitle] || 0)
         return basePurchased + additional
       }
     }
@@ -1137,7 +1141,8 @@ export default class extends Controller {
       return
     }
     
-    const purchased = this.techTreePurchases[node.id] || 0
+    // Check by ID (preferred) or title (legacy compatibility)
+    const purchased = (this.techTreePurchases[node.id] || 0) + (this.techTreePurchases[node.title] || 0)
     const maxPurchases = this.calculateMaxPurchases(node)
     
     if (maxPurchases !== Infinity && purchased >= maxPurchases) {
@@ -1277,7 +1282,8 @@ export default class extends Controller {
     const branches = deviceData.branches[this.userMainDeviceBranchId]
     
     for (const [direction, nodeData] of Object.entries(branches)) {
-      if (this.techTreePurchases[nodeData.id] > 0) {
+      // Check by ID (preferred) or title (legacy compatibility)
+      if ((this.techTreePurchases[nodeData.id] || 0) > 0 || (this.techTreePurchases[nodeData.title] || 0) > 0) {
         return true
       }
     }

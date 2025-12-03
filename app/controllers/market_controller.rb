@@ -106,9 +106,19 @@ class MarketController < ApplicationController
 
         # Check prerequisites for tech tree items
         if tech_tree_item[:requires]
-          required_items = tech_tree_item[:requires].split(",").map(&:strip)
-          missing_items = required_items.reject do |required_item|
-            current_user.shop_purchases.exists?(item_name: required_item)
+          required_titles = tech_tree_item[:requires].split(",").map(&:strip)
+          missing_items = required_titles.reject do |required_title|
+            # The requires field uses titles, but purchases are stored by ID
+            # So we need to find the ID for this required title and check both
+            required_node = get_tech_tree_item(required_title, current_user)
+            if required_node
+              # Check if user has purchased this item (by ID or title for legacy)
+              current_user.shop_purchases.exists?(item_name: required_node[:id]) ||
+                current_user.shop_purchases.exists?(item_name: required_title)
+            else
+              # If we can't find the node, fall back to checking by title
+              current_user.shop_purchases.exists?(item_name: required_title)
+            end
           end
 
           if missing_items.any?
@@ -351,9 +361,12 @@ class MarketController < ApplicationController
         # Check if the user's main device exists in this category's branches
         if category_data["branches"][user.main_device]
           category_data["branches"][user.main_device].each do |direction, item|
-            if item["title"] == item_name
+            # Match by ID (preferred) or title (legacy compatibility)
+            if item["id"] == item_name || item["title"] == item_name
               max_p = item.key?("maxPurchases") ? item["maxPurchases"] : 1
               return {
+                id: item["id"],
+                title: item["title"],
                 price: item["price"] || 0,
                 maxPurchases: max_p,
                 dynamicMaxPurchases: item["dynamicMaxPurchases"],
@@ -374,9 +387,12 @@ class MarketController < ApplicationController
         next if user&.main_device && device_name == user.main_device
 
         device_branches.each do |direction, item|
-          if item["title"] == item_name
+          # Match by ID (preferred) or title (legacy compatibility)
+          if item["id"] == item_name || item["title"] == item_name
             max_p = item.key?("maxPurchases") ? item["maxPurchases"] : 1
             return {
+              id: item["id"],
+              title: item["title"],
               price: item["price"] || 0,
               maxPurchases: max_p,
               dynamicMaxPurchases: item["dynamicMaxPurchases"],
@@ -397,11 +413,18 @@ class MarketController < ApplicationController
     match = dynamic_formula.match(/^(.+)\s*\+\s*(\d+)$/)
     return nil unless match
 
-    base_item_name = match[1].strip
+    base_item_title = match[1].strip
     additional_count = match[2].to_i
 
-    # Count how many of the base item the user has purchased
-    base_purchases = user.shop_purchases.where(item_name: base_item_name).count
+    # The formula uses titles, but purchases are stored by ID
+    # So we need to find the ID for this base item and check both
+    base_node = get_tech_tree_item(base_item_title, user)
+    if base_node
+      base_purchases = user.shop_purchases.where(item_name: base_node[:id]).count +
+                       user.shop_purchases.where(item_name: base_item_title).count
+    else
+      base_purchases = user.shop_purchases.where(item_name: base_item_title).count
+    end
     
     base_purchases + additional_count
   end
