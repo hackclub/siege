@@ -16,7 +16,7 @@ class WelcomeController < ApplicationController
         # Process referral before changing status
         process_referral_on_welcome_completion
 
-        current_user.update(status: "working")
+        current_user.update(status: "out")
       end
 
       redirect_to castle_path, notice: "Welcome to Siege! Your account is now set up."
