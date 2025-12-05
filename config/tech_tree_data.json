@@ -329,6 +329,13 @@
 					"description": "does this make it a laptop?",
 					"requires": "Smart Folio,iPad Air 11",
 					"purchased": false
+				},
+				"down": {
+					"id": "ipad_cellular",
+					"title": "Cellular Upgrade",
+					"price": 900,
+					"description": "add a cellular connection to your iPad! (wait so... a phone?!?)",
+					"purchased": false
 				}
 			},
 			"oneplus_pad_2": {
