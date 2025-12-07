@@ -2209,8 +2209,9 @@ class AdminController < ApplicationController
       week_projects.each do |project|
         next unless project.user
         
-        # Only count submitted projects
+        # Only count submitted, non-hidden projects
         next unless project.status.in?(["submitted", "pending_voting", "waiting_for_review", "finished"])
+        next if project.hidden?
 
         # Use cached hackatime data instead of making individual API calls
         range = project.effective_time_range
