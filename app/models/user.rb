@@ -2,7 +2,7 @@ class User < ApplicationRecord
   # Validations
   validates :slack_id, presence: true, uniqueness: true
   validates :rank, presence: true, inclusion: { in: %w[user viewer reviewer admin super_admin] }
-  validates :status, presence: true, inclusion: { in: %w[new working out banned] }
+  validates :status, presence: true, inclusion: { in: %w[new working out banned approved] }
   validates :referrer_id, presence: false, allow_nil: true
   validates :main_device, inclusion: { in: %w[framework_12 framework_13 ipad_mini oneplus_pad_2 galaxy_tab_s10_fe laptop_grant_base], allow_nil: true }
   validates :on_fraud_team, inclusion: { in: [ true, false ] }
@@ -305,6 +305,10 @@ class User < ApplicationRecord
 
   def banned?
     status == "banned"
+  end
+
+  def approved?
+    status == "approved"
   end
 
   def active?

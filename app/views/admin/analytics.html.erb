@@ -123,7 +123,148 @@
       <canvas id="dailyHoursChart"></canvas>
     </div>
   </div>
+
+  <!-- Device Statistics -->
+  <div class="chart-section">
+    <h2 class="chart-title">Device Distribution</h2>
+    <div class="device-stats-grid">
+      <div class="device-stat-card">
+        <div class="device-stat-value"><%= @device_stats[:laptop_grants] %></div>
+        <div class="device-stat-label">Laptop Grants</div>
+      </div>
+      
+      <div class="device-stat-card tablet-section">
+        <div class="device-stat-header">Tablets</div>
+        <div class="device-stat-breakdown">
+          <div class="device-stat-row">
+            <span class="device-name">iPad Mini</span>
+            <span class="device-count"><%= @device_stats[:tablets][:ipad_mini] %></span>
+          </div>
+          <div class="device-stat-row">
+            <span class="device-name">OnePlus Pad 2</span>
+            <span class="device-count"><%= @device_stats[:tablets][:oneplus_pad_2] %></span>
+          </div>
+          <div class="device-stat-row">
+            <span class="device-name">Galaxy Tab S10 FE+</span>
+            <span class="device-count"><%= @device_stats[:tablets][:galaxy_tab_s10_fe] %></span>
+          </div>
+        </div>
+        <div class="device-stat-total">
+          Total: <%= @device_stats[:tablets].values.sum %>
+        </div>
+      </div>
+      
+      <div class="device-stat-card">
+        <div class="device-stat-value"><%= @device_stats[:framework_12s] %></div>
+        <div class="device-stat-label">Framework 12s</div>
+      </div>
+      
+      <div class="device-stat-card">
+        <div class="device-stat-value"><%= @device_stats[:framework_13_upgrades] %></div>
+        <div class="device-stat-label">Framework 13s</div>
+        <div class="device-stat-subtext">(FW12 → FW13 upgrades)</div>
+      </div>
+      
+      <div class="device-stat-card">
+        <div class="device-stat-value"><%= @device_stats[:framework_16_upgrades] %></div>
+        <div class="device-stat-label">Framework 16s</div>
+        <div class="device-stat-subtext">(FW12 → FW16 upgrades)</div>
+      </div>
+      
+      <div class="device-stat-card mainboard-section">
+        <div class="device-stat-header">Framework Mainboards</div>
+        <div class="device-stat-breakdown">
+          <div class="device-stat-row">
+            <span class="device-name">FW13 Mainboard (base)</span>
+            <span class="device-count"><%= @device_stats[:framework_13_mainboards] %></span>
+          </div>
+          <div class="device-stat-row">
+            <span class="device-name">→ Desktop Mainboard</span>
+            <span class="device-count"><%= @device_stats[:framework_mainboard_upgrades][:desktop] %></span>
+          </div>
+          <div class="device-stat-row">
+            <span class="device-name">→ FW16 Mainboard</span>
+            <span class="device-count"><%= @device_stats[:framework_mainboard_upgrades][:fw16] %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<style>
+  .device-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .device-stat-card {
+    background: rgba(64, 43, 32, 0.05);
+    border: 1px solid rgba(64, 43, 32, 0.15);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  .device-stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #3B82F6;
+  }
+  .device-stat-label {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #402b20;
+    margin-top: 0.5rem;
+  }
+  .device-stat-subtext {
+    font-size: 0.8rem;
+    color: #6b5b4a;
+    margin-top: 0.25rem;
+  }
+  .device-stat-header {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #402b20;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(64, 43, 32, 0.2);
+  }
+  .device-stat-breakdown {
+    text-align: left;
+  }
+  .device-stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(64, 43, 32, 0.1);
+  }
+  .device-stat-row:last-child {
+    border-bottom: none;
+  }
+  .device-name {
+    color: #402b20;
+    font-size: 0.9rem;
+  }
+  .device-count {
+    font-weight: 700;
+    color: #3B82F6;
+  }
+  .device-stat-total {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(64, 43, 32, 0.2);
+    font-weight: 700;
+    color: #402b20;
+  }
+  .tablet-section .device-stat-value,
+  .tablet-section .device-count {
+    color: #10B981;
+  }
+  .mainboard-section .device-count {
+    color: #8B5CF6;
+  }
+</style>
 
 <% content_for :head do %>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

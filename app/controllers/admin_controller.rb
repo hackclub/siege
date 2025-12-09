@@ -967,6 +967,54 @@ class AdminController < ApplicationController
     end
   end
 
+  def set_approved
+    return unless find_user_safely
+
+    old_status = @user.status
+    if @user.update(status: "approved")
+      @user.add_audit_log(
+        action: "User approved by admin",
+        actor: current_user,
+        details: {
+          "previous_status" => old_status,
+          "new_status" => "approved"
+        }
+      )
+
+      render json: { success: true, message: "Approved #{@user.name}" }
+    else
+      render json: { success: false, error: "Failed to approve user" }
+    end
+  end
+
+  def quick_approve_and_notify
+    return unless find_user_safely
+
+    old_status = @user.status
+    
+    if @user.update(status: "approved")
+      @user.add_audit_log(
+        action: "User quick approved with notification",
+        actor: current_user,
+        details: {
+          "previous_status" => old_status,
+          "new_status" => "approved",
+          "notification_sent" => true
+        }
+      )
+
+      begin
+        SlackNotificationService.new.send_user_approved_notification(@user)
+        render json: { success: true, message: "Approved #{@user.name} and sent Slack notification" }
+      rescue => e
+        Rails.logger.error "Failed to send approval notification: #{e.message}"
+        render json: { success: true, message: "Approved #{@user.name} but failed to send Slack notification: #{e.message}" }
+      end
+    else
+      render json: { success: false, error: "Failed to approve user" }
+    end
+  end
+
   def destroy_user
     # Require super admin privileges
     unless current_user.super_admin?
@@ -1919,17 +1967,31 @@ class AdminController < ApplicationController
   def update_purchase_fulfillment
     begin
       @purchase = ShopPurchase.find(params[:id])
+      fulfilled_value = params[:fulfilled]
+      fulfilled_value = fulfilled_value == "true" || fulfilled_value == true
 
-      if @purchase.update(fulfilled: params[:fulfilled] == "true")
-        redirect_to admin_shop_purchases_path, notice: "Purchase fulfillment status updated successfully."
+      if @purchase.update(fulfilled: fulfilled_value)
+        respond_to do |format|
+          format.html { redirect_to admin_shop_purchases_path, notice: "Purchase fulfillment status updated successfully." }
+          format.json { render json: { success: true, message: "Purchase fulfillment status updated successfully." } }
+        end
       else
-        redirect_to admin_shop_purchases_path, alert: "Failed to update fulfillment status."
+        respond_to do |format|
+          format.html { redirect_to admin_shop_purchases_path, alert: "Failed to update fulfillment status." }
+          format.json { render json: { success: false, error: "Failed to update fulfillment status." } }
+        end
       end
     rescue NameError => e
       Rails.logger.error "Could not load ShopPurchase model: #{e.message}"
-      redirect_to admin_path, alert: "Shop purchases feature is temporarily unavailable."
+      respond_to do |format|
+        format.html { redirect_to admin_path, alert: "Shop purchases feature is temporarily unavailable." }
+        format.json { render json: { success: false, error: "Shop purchases feature is temporarily unavailable." } }
+      end
     rescue ActiveRecord::RecordNotFound
-      redirect_to admin_shop_purchases_path, alert: "Purchase not found."
+      respond_to do |format|
+        format.html { redirect_to admin_shop_purchases_path, alert: "Purchase not found." }
+        format.json { render json: { success: false, error: "Purchase not found." } }
+      end
     end
   end
 
@@ -1973,44 +2035,54 @@ class AdminController < ApplicationController
   def refund_shop_purchase
     begin
       @purchase = ShopPurchase.find(params[:id])
-    user = @purchase.user
-    user_name = user.name
-    item_name = @purchase.item_name
-    coins_to_refund = @purchase.coins_spent
+      user = @purchase.user
+      user_name = user.name
+      item_name = @purchase.item_name
+      coins_to_refund = @purchase.coins_spent
 
-    # Handle special item effects before refunding
-    case item_name
-    when "Unlock Orange Meeple"
-      # Remove orange meeple color from user's unlocked colors
-      if user.meeple&.color_unlocked?("orange")
-        # If user currently has orange selected, change to blue first
-        if user.meeple.color == "orange"
-          user.meeple.update!(color: "blue")
+      # Handle special item effects before refunding
+      case item_name
+      when "Unlock Orange Meeple"
+        # Remove orange meeple color from user's unlocked colors
+        if user.meeple&.color_unlocked?("orange")
+          # If user currently has orange selected, change to blue first
+          if user.meeple.color == "orange"
+            user.meeple.update!(color: "blue")
+          end
+          # Remove orange from unlocked colors
+          user.meeple.relock_color("orange")
         end
-        # Remove orange from unlocked colors
-        user.meeple.relock_color("orange")
+      when "Mercenary"
+        # Mercenaries don't have permanent effects, so no reversal needed
+      when "Time travelling mercenary"
+        # Time travelling mercenaries don't have permanent effects, so no reversal needed
+      when "Random Sticker"
+        # Random stickers don't have permanent effects, so no reversal needed
       end
-    when "Mercenary"
-      # Mercenaries don't have permanent effects, so no reversal needed
-    when "Time travelling mercenary"
-      # Time travelling mercenaries don't have permanent effects, so no reversal needed
-    when "Random Sticker"
-      # Random stickers don't have permanent effects, so no reversal needed
-    end
 
-    # Refund the coins to the user
-    current_coins = user.coins || 0
-    user.update!(coins: current_coins + coins_to_refund)
+      # Refund the coins to the user
+      current_coins = user.coins || 0
+      user.update!(coins: current_coins + coins_to_refund)
 
       # Delete the purchase
       @purchase.destroy!
 
-      redirect_to admin_shop_purchases_path, notice: "Purchase '#{item_name}' by #{user_name} has been refunded and deleted. #{coins_to_refund} coins have been returned to #{user_name}."
+      message = "Purchase '#{item_name}' by #{user_name} has been refunded and deleted. #{coins_to_refund} coins have been returned to #{user_name}."
+      respond_to do |format|
+        format.html { redirect_to admin_shop_purchases_path, notice: message }
+        format.json { render json: { success: true, message: message } }
+      end
     rescue NameError => e
       Rails.logger.error "Could not load ShopPurchase model: #{e.message}"
-      redirect_to admin_path, alert: "Shop purchases feature is temporarily unavailable."
+      respond_to do |format|
+        format.html { redirect_to admin_path, alert: "Shop purchases feature is temporarily unavailable." }
+        format.json { render json: { success: false, error: "Shop purchases feature is temporarily unavailable." } }
+      end
     rescue ActiveRecord::RecordNotFound
-      redirect_to admin_shop_purchases_path, alert: "Purchase not found."
+      respond_to do |format|
+        format.html { redirect_to admin_shop_purchases_path, alert: "Purchase not found." }
+        format.json { render json: { success: false, error: "Purchase not found." } }
+      end
     end
   end
 
@@ -2355,6 +2427,51 @@ class AdminController < ApplicationController
         average_hours: day_record&.average_hours&.round(2) || 0.0
       }
     end
+
+    # Device statistics
+    @device_stats = calculate_device_stats
+  end
+
+  def calculate_device_stats
+    # Get all users with a main device set
+    users_with_devices = User.where.not(main_device: nil)
+
+    # Count each main device type
+    laptop_grants = users_with_devices.where(main_device: "laptop_grant_base").count
+    ipad_minis = users_with_devices.where(main_device: "ipad_mini").count
+    oneplus_pads = users_with_devices.where(main_device: "oneplus_pad_2").count
+    galaxy_tabs = users_with_devices.where(main_device: "galaxy_tab_s10_fe").count
+    framework_12s = users_with_devices.where(main_device: "framework_12").count
+    framework_13_mainboards = users_with_devices.where(main_device: "framework_13").count
+
+    # Framework 13 upgrades (users with framework_12 main device who purchased the upgrade)
+    fw12_user_ids = users_with_devices.where(main_device: "framework_12").pluck(:id)
+    framework_13_upgrades = ShopPurchase.where(user_id: fw12_user_ids, item_name: "framework_13_upgrade").count
+
+    # Framework 16 upgrades (users with framework_12 main device who purchased the upgrade)
+    framework_16_upgrades = ShopPurchase.where(user_id: fw12_user_ids, item_name: "framework_16_upgrade_12").count
+
+    # Framework mainboard upgrades (users with framework_13 main device)
+    fw13_user_ids = users_with_devices.where(main_device: "framework_13").pluck(:id)
+    framework_desktop_mainboards = ShopPurchase.where(user_id: fw13_user_ids, item_name: "framework_desktop_mb_13").count
+    framework_16_mainboards = ShopPurchase.where(user_id: fw13_user_ids, item_name: "framework_16_mb_13").count
+
+    {
+      laptop_grants: laptop_grants,
+      tablets: {
+        ipad_mini: ipad_minis,
+        oneplus_pad_2: oneplus_pads,
+        galaxy_tab_s10_fe: galaxy_tabs
+      },
+      framework_12s: framework_12s,
+      framework_13_upgrades: framework_13_upgrades,
+      framework_16_upgrades: framework_16_upgrades,
+      framework_13_mainboards: framework_13_mainboards,
+      framework_mainboard_upgrades: {
+        desktop: framework_desktop_mainboards,
+        fw16: framework_16_mainboards
+      }
+    }
   end
 
   def destroy_project

@@ -146,6 +146,8 @@ Rails.application.routes.draw do
   post "/admin/users/:id/add_cosmetic", to: "admin#add_cosmetic", as: :admin_add_cosmetic
   delete "/admin/users/:id/remove_cosmetic", to: "admin#remove_cosmetic", as: :admin_remove_cosmetic
   post "/admin/users/:id/set_banned", to: "admin#set_banned", as: :admin_set_banned
+  post "/admin/users/:id/set_approved", to: "admin#set_approved", as: :admin_set_approved
+  post "/admin/users/:id/quick_approve_and_notify", to: "admin#quick_approve_and_notify", as: :admin_quick_approve_and_notify
   post "/admin/users/:id/toggle_fraud_team", to: "admin#toggle_fraud_team", as: :admin_toggle_fraud_team
   delete "/admin/users/:id/delete", to: "admin#destroy_user", as: :admin_destroy_user
   post "/admin/projects/:id/update_fraud_status", to: "admin#update_fraud_status", as: :admin_update_fraud_status
@@ -159,6 +161,10 @@ Rails.application.routes.draw do
   post "/fraud/projects/:id/fraud_status", to: "greg#update_fraud_status", as: :fraud_update_fraud_status
   patch "/fraud/projects/:id/hide", to: "greg#hide_project", as: :fraud_hide_project
   patch "/fraud/projects/:id/unhide", to: "greg#unhide_project", as: :fraud_unhide_project
+  
+  # User Review Dashboard (for fraud review)
+  get "/user-review", to: "user_review#index", as: :user_review
+  get "/user-review/:id", to: "user_review#show", as: :user_review_show
   get "/admin/flipper", to: "admin/flipper#index", as: :admin_flipper
   post "/admin/refresh-hackatime-cache", to: "admin#refresh_hackatime_cache", as: :admin_refresh_hackatime_cache
   post "/admin/clear-github-cache", to: "admin#clear_github_cache", as: :admin_clear_github_cache

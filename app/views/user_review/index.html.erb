@@ -1,0 +1,375 @@
+<% content_for :title, "User Review Dashboard" %>
+
+<% content_for :head do %>
+  <style>
+    .review-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+      .review-container {
+        margin-top: 12rem;
+      }
+    }
+    
+    .review-header {
+      margin-bottom: 2rem;
+    }
+    
+    .review-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: #402b20;
+    }
+    
+    .review-subtitle {
+      font-size: 1.1rem;
+      color: #6b5b4a;
+    }
+    
+    .filters-section {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(64, 43, 32, 0.2);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .filters-form {
+      display: flex;
+      gap: 1rem;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+    
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .filter-label {
+      font-weight: 600;
+      color: #402b20;
+      font-size: 0.9rem;
+    }
+    
+    .filter-input, .filter-select {
+      padding: 0.5rem;
+      border: 2px solid rgba(64, 43, 32, 0.3);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      min-width: 200px;
+    }
+    
+    .filter-input:focus, .filter-select:focus {
+      outline: none;
+      border-color: rgba(64, 43, 32, 0.6);
+    }
+    
+    .filter-button {
+      padding: 0.5rem 1rem;
+      background: #402b20;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    .filter-button:hover {
+      background: #2d1e16;
+    }
+    
+    .clear-filters {
+      background: #6b5b4a;
+      color: white;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+    
+    .clear-filters:hover {
+      background: #5a4a3a;
+      color: white;
+      text-decoration: none;
+    }
+    
+    .users-count {
+      font-size: 0.9rem;
+      color: #6b5b4a;
+      margin-bottom: 1rem;
+    }
+    
+    .users-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    }
+    
+    .user-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(64, 43, 32, 0.15);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    
+    .user-card:hover {
+      border-color: rgba(64, 43, 32, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
+    
+    .user-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+    
+    .user-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #402b20;
+      margin: 0;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    
+    .user-status {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    
+    .status-out { background-color: #fee2e2; color: #dc2626; }
+    .status-working { background-color: #dbeafe; color: #2563eb; }
+    .status-banned { background-color: #fecaca; color: #991b1b; }
+    .status-new { background-color: #fef3c7; color: #92400e; }
+    .status-approved { background-color: #d1fae5; color: #065f46; }
+    
+    .user-meta {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: #6b5b4a;
+    }
+    
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .meta-label {
+      font-size: 0.75rem;
+      color: #888;
+    }
+    
+    .meta-value {
+      font-weight: 600;
+      color: #402b20;
+    }
+    
+    .pagination-container {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(64, 43, 32, 0.2);
+      border-radius: 12px;
+      text-align: center;
+    }
+    
+    .pagination-info {
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      color: #6b5b4a;
+    }
+    
+    .pagination-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .pagination-link {
+      padding: 0.5rem 0.75rem;
+      background: #402b20;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    
+    .pagination-link:hover {
+      background: #2d1e16;
+      transform: translateY(-1px);
+    }
+    
+    .pagination-current {
+      padding: 0.5rem 0.75rem;
+      background: #059669;
+      color: white;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    
+    .pagination-ellipsis {
+      padding: 0.5rem 0.5rem;
+      color: #6b5b4a;
+      font-weight: 500;
+    }
+  </style>
+<% end %>
+
+<div class="review-container">
+  <div class="review-header">
+    <h1 class="review-title">User Review Dashboard</h1>
+    <p class="review-subtitle">Review users for fraud detection and verification</p>
+  </div>
+
+  <div class="filters-section">
+    <%= form_with url: user_review_path, method: :get, class: "filters-form", local: true do |form| %>
+      <div class="filter-group">
+        <%= form.label :name, "User Name", class: "filter-label" %>
+        <%= form.text_field :name, value: @name_filter, placeholder: "Search by name...", class: "filter-input" %>
+      </div>
+      
+      <div class="filter-group">
+        <%= form.label :status, "Status", class: "filter-label" %>
+        <%= form.select :status,
+            options_for_select([
+              ['Working', 'working'],
+              ['Approved', 'approved'],
+              ['Out', 'out'],
+              ['Banned', 'banned'],
+              ['New', 'new']
+            ], @status_filter),
+            { include_blank: "All statuses" },
+            { class: "filter-select" } %>
+      </div>
+      
+      <div class="filter-group">
+        <%= form.label :sort_by, "Sort By", class: "filter-label" %>
+        <%= form.select :sort_by,
+            options_for_select([
+              ['Name', 'name'],
+              ['Coins (High to Low)', 'coins'],
+              ['Projects (Most)', 'projects'],
+              ['Recently Joined', 'recent']
+            ], @sort_by),
+            {},
+            { class: "filter-select" } %>
+      </div>
+      
+      <div class="filter-group">
+        <%= form.submit "Filter", class: "filter-button" %>
+      </div>
+    <% end %>
+    
+    <% if @name_filter || (@status_filter && @status_filter != "working") %>
+      <div style="margin-top: 1rem;">
+        <%= link_to "Clear Filters", user_review_path, class: "clear-filters" %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="users-count">
+    Showing <%= @users.count %> user<%= @users.count == 1 ? '' : 's' %>
+    <% if @name_filter || @status_filter %>
+      (filtered)
+    <% end %>
+  </div>
+
+  <div class="users-grid">
+    <% if @users.any? %>
+      <% @users.each do |user| %>
+        <div class="user-card" onclick="window.location.href='<%= user_review_show_path(user) %>'">
+          <div class="user-header">
+            <h3 class="user-name">
+              <%= user.id %> - <%= user.name %>
+              <% if user.display_name.present? && user.display_name != user.name %>
+                <span style="color: #666; font-weight: normal; font-size: 0.9rem;">(<%= user.display_name %>)</span>
+              <% end %>
+            </h3>
+            <span class="user-status status-<%= user.status %>">
+              <%= user.status.capitalize %>
+            </span>
+          </div>
+          
+          <div class="user-meta">
+            <% stats = @user_stats[user.id] || {} %>
+            <div class="meta-item">
+              <span class="meta-label">Projects</span>
+              <span class="meta-value"><%= stats[:project_count] || user.projects.visible.count %></span>
+            </div>
+            
+            <div class="meta-item">
+              <span class="meta-label">This Week</span>
+              <span class="meta-value"><%= stats[:time_readable] || '0h' %></span>
+            </div>
+            
+            <div class="meta-item">
+              <span class="meta-label">Coins</span>
+              <span class="meta-value"><%= user.coins || 0 %></span>
+            </div>
+            
+            <div class="meta-item">
+              <span class="meta-label">Purchases</span>
+              <span class="meta-value"><%= user.shop_purchases.count %></span>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    <% else %>
+      <div style="text-align: center; padding: 3rem; color: #6b5b4a; grid-column: 1 / -1;">
+        <h3>No users found</h3>
+        <p>Try adjusting your filters.</p>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @total_pages > 1 %>
+    <div class="pagination-container">
+      <div class="pagination-info">
+        Showing <%= (@current_page - 1) * @per_page + 1 %> to <%= [@current_page * @per_page, @total_count].min %> of <%= @total_count %> users
+      </div>
+      <div class="pagination-controls">
+        <% if @current_page > 1 %>
+          <%= link_to "Previous", user_review_path(page: @current_page - 1, name: params[:name], status: params[:status], sort_by: params[:sort_by]), class: "pagination-link" %>
+        <% end %>
+        
+        <% @total_pages.times do |page_num| %>
+          <% page_num = page_num + 1 %>
+          <% if page_num == @current_page %>
+            <span class="pagination-current"><%= page_num %></span>
+          <% elsif page_num == 1 || page_num == @total_pages || (page_num >= @current_page - 2 && page_num <= @current_page + 2) %>
+            <%= link_to page_num, user_review_path(page: page_num, name: params[:name], status: params[:status], sort_by: params[:sort_by]), class: "pagination-link" %>
+          <% elsif page_num == @current_page - 3 || page_num == @current_page + 3 %>
+            <span class="pagination-ellipsis">...</span>
+          <% end %>
+        <% end %>
+        
+        <% if @current_page < @total_pages %>
+          <%= link_to "Next", user_review_path(page: @current_page + 1, name: params[:name], status: params[:status], sort_by: params[:sort_by]), class: "pagination-link" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,1161 @@
+<% content_for :title, "User Review - #{@user.name}" %>
+<% content_for :body_class, "user-review-show-page" %>
+
+<% content_for :head do %>
+  <style data-turbo-temporary>
+    .review-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+      .review-container {
+        margin-top: 12rem;
+      }
+    }
+    
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #6366f1;
+      text-decoration: none;
+      margin-bottom: 2rem;
+      font-weight: 500;
+    }
+    
+    .back-link:hover {
+      color: #4f46e5;
+      text-decoration: none;
+    }
+    
+    .page-header {
+      margin-bottom: 2rem;
+    }
+    
+    .page-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: #402b20;
+    }
+    
+    .coin-icon {
+      display: inline;
+      vertical-align: baseline;
+      margin-left: 4px;
+      width: 20px;
+      height: 20px;
+    }
+    
+    .section-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(64, 43, 32, 0.15);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #402b20;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid rgba(64, 43, 32, 0.1);
+    }
+    
+    .user-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+    
+    .info-item {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .info-label {
+      font-size: 0.85rem;
+      color: #6b5b4a;
+      margin-bottom: 0.25rem;
+    }
+    
+    .info-value {
+      font-weight: 600;
+      color: #402b20;
+      font-size: 1rem;
+    }
+    
+    .user-status {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    
+    .status-out { background-color: #fee2e2; color: #dc2626; }
+    .status-working { background-color: #dbeafe; color: #2563eb; }
+    .status-banned { background-color: #fecaca; color: #991b1b; }
+    .status-new { background-color: #fef3c7; color: #92400e; }
+    .status-approved { background-color: #d1fae5; color: #065f46; }
+    
+    .action-button {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .btn-primary {
+      background: #6366f1;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #4f46e5;
+      color: white;
+      text-decoration: none;
+    }
+    
+    .btn-fraud {
+      background: #7c3aed;
+      color: white;
+    }
+    
+    .btn-fraud:hover {
+      background: #6d28d9;
+      color: white;
+      text-decoration: none;
+    }
+    
+    .btn-admin {
+      background: #f59e0b;
+      color: white;
+    }
+    
+    .btn-admin:hover {
+      background: #d97706;
+      color: white;
+      text-decoration: none;
+    }
+    
+    .btn-success {
+      background: #059669;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #047857;
+      color: white;
+    }
+    
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #b91c1c;
+      color: white;
+    }
+    
+    .btn-secondary {
+      background: #6b7280;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #4b5563;
+      color: white;
+    }
+    
+    .button-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+    
+    .project-card {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(64, 43, 32, 0.15);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    
+    .project-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+    
+    .project-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #402b20;
+      margin: 0;
+    }
+    
+    .project-week {
+      font-size: 0.75rem;
+      background: rgba(64, 43, 32, 0.1);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      color: #6b5b4a;
+    }
+    
+    .project-status {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .project-status.building { background-color: #fef3c7; color: #92400e; }
+    .project-status.submitted { background-color: #f3e8ff; color: #7c3aed; }
+    .project-status.pending_voting { background-color: #dbeafe; color: #1e40af; }
+    .project-status.waiting_for_review { background-color: #fed7aa; color: #c2410c; }
+    .project-status.finished { background-color: #d1fae5; color: #065f46; }
+    
+    .fraud-status {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .fraud-status.unchecked { background-color: #fbbf24; color: #92400e; }
+    .fraud-status.sus { background-color: #f59e0b; color: white; }
+    .fraud-status.fraud { background-color: #dc2626; color: white; }
+    .fraud-status.good { background-color: #059669; color: white; }
+    
+    .project-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin: 0.75rem 0;
+      font-size: 0.85rem;
+    }
+    
+    .goal-indicator {
+      display: inline-block;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    
+    .goal-met { background-color: #d1fae5; color: #065f46; }
+    .goal-not-met { background-color: #fee2e2; color: #dc2626; }
+    
+    .project-links {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .project-link {
+      font-size: 0.8rem;
+      color: #6366f1;
+      text-decoration: none;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid #6366f1;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    
+    .project-link:hover {
+      background: #6366f1;
+      color: white;
+    }
+    
+    .project-link.disabled {
+      color: #9ca3af;
+      border-color: #9ca3af;
+      cursor: not-allowed;
+    }
+    
+    .project-link.disabled:hover {
+      background: transparent;
+      color: #9ca3af;
+    }
+    
+    .hackatime-projects {
+      font-size: 0.85rem;
+      color: #6b5b4a;
+      margin-top: 0.5rem;
+      padding: 0.5rem;
+      background: rgba(64, 43, 32, 0.05);
+      border-radius: 6px;
+    }
+    
+    .shop-section {
+      margin-top: 1rem;
+    }
+    
+    .shop-subsection {
+      margin-bottom: 1.5rem;
+    }
+    
+    .shop-subsection-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #402b20;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(64, 43, 32, 0.1);
+    }
+    
+    .purchase-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(64, 43, 32, 0.1);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+    }
+    
+    .purchase-info {
+      flex: 1;
+    }
+    
+    .purchase-name {
+      font-weight: 600;
+      color: #402b20;
+    }
+    
+    .purchase-meta {
+      font-size: 0.8rem;
+      color: #6b5b4a;
+    }
+    
+    .purchase-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .purchase-actions .action-button {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+    }
+    
+    .device-display {
+      padding: 1rem;
+      background: rgba(99, 102, 241, 0.1);
+      border: 2px solid rgba(99, 102, 241, 0.3);
+      border-radius: 10px;
+      margin-bottom: 1rem;
+    }
+    
+    .device-label {
+      font-size: 0.8rem;
+      color: #6b5b4a;
+      margin-bottom: 0.25rem;
+    }
+    
+    .device-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #402b20;
+    }
+    
+    .upgrade-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    
+    .upgrade-item {
+      padding: 0.75rem;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(64, 43, 32, 0.1);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    
+    .no-data {
+      text-align: center;
+      padding: 2rem;
+      color: #6b5b4a;
+      font-style: italic;
+    }
+  </style>
+<% end %>
+
+<div class="review-container">
+  <%= link_to "← Back to User Review", user_review_path, class: "back-link" %>
+
+  <div class="page-header">
+    <h1 class="page-title"><%= @user.name %></h1>
+  </div>
+
+  <!-- User Details Section -->
+  <div class="section-card">
+    <h2 class="section-title">User Details</h2>
+    
+    <div class="user-info-grid">
+      <div class="info-item">
+        <span class="info-label">Name</span>
+        <span class="info-value"><%= @user.name %></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Display Name</span>
+        <span class="info-value"><%= @user.display_name.presence || "—" %></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Slack ID</span>
+        <span class="info-value"><%= @user.slack_id %></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Status</span>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span class="user-status status-<%= @user.status %>"><%= @user.status.capitalize %></span>
+          <select id="status-select" onchange="updateUserStatus(<%= @user.id %>, this.value)" style="background: white; border: 1px solid #ccc; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; cursor: pointer;">
+            <option value="working" <%= 'selected' if @user.status == 'working' %>>Working</option>
+            <option value="approved" <%= 'selected' if @user.status == 'approved' %>>Approved</option>
+            <option value="out" <%= 'selected' if @user.status == 'out' %>>Out</option>
+            <option value="banned" <%= 'selected' if @user.status == 'banned' %>>Banned</option>
+            <option value="new" <%= 'selected' if @user.status == 'new' %>>New</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Total Coins</span>
+        <span class="info-value"><%= @user.coins || 0 %><img src="<%= asset_path('coin.png') %>" alt="coin" class="coin-icon" /></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Projects</span>
+        <span class="info-value"><%= @user.projects.visible.count %></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Identity Verified</span>
+        <span class="info-value">
+          <% if @user.idv_rec.present? %>
+            <span style="color: #059669; font-weight: 600;">✓ Verified</span>
+          <% else %>
+            <span style="color: #dc2626; font-weight: 600;">✗ Not Verified</span>
+          <% end %>
+        </span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label">Hackatime Trust</span>
+        <span class="info-value" id="hackatime-trust-<%= @user.id %>">
+          <span style="color: #6b7280;">⏳ Loading...</span>
+        </span>
+      </div>
+    </div>
+    
+    <div class="button-row">
+      <button onclick="quickApproveAndNotify(<%= @user.id %>)" class="action-button btn-success">✓ Quick Approve & Notify</button>
+      <button onclick="quickBanUser(<%= @user.id %>)" class="action-button btn-danger">✗ Ban User</button>
+      <% if @user.slack_id.present? %>
+        <%
+          clean_slack_id = @user.slack_id.sub(/^T0266FRGM-/, "")
+          billy_url = "https://dash.fraud.land/billy?u=#{clean_slack_id}"
+        %>
+        <a href="<%= billy_url %>" target="_blank" class="action-button btn-fraud">Billy</a>
+        <a href="https://dash.fraud.land/profile/<%= @user.slack_id %>" target="_blank" class="action-button btn-fraud">Fraud.land Profile</a>
+      <% end %>
+      <a href="<%= admin_user_details_path(@user) %>" class="action-button btn-admin">Admin User Page</a>
+      <% if @user.slack_id.present? %>
+        <a href="https://hackclub.slack.com/team/<%= @user.slack_id %>" target="_blank" class="action-button btn-primary">Slack DM</a>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Projects Section -->
+  <div class="section-card">
+    <h2 class="section-title">Projects (<%= @project_data.count %>)</h2>
+    
+    <% if @project_data.any? %>
+      <% @project_data.each do |data| %>
+        <% project = data[:project] %>
+        <div class="project-card">
+          <div class="project-header">
+            <div>
+              <h3 class="project-name"><%= project.name %></h3>
+              <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <span class="project-status <%= project.status %>"><%= project.status.humanize %></span>
+                <span class="fraud-status <%= project.fraud_status %>"><%= project.fraud_status.humanize %></span>
+                <span class="goal-indicator <%= data[:goal_met] ? 'goal-met' : 'goal-not-met' %>">
+                  <%= data[:goal_met] ? 'Goal Met' : 'Under Goal' %>
+                </span>
+                <% if project.in_airtable %>
+                  <span style="background: #d1fae5; color: #065f46; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600;">AIRTABLE ✓</span>
+                <% else %>
+                  <span style="background: #fee2e2; color: #dc2626; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600;">NOT IN AIRTABLE</span>
+                <% end %>
+              </div>
+            </div>
+            <span class="project-week">Week <%= data[:week_number] %></span>
+          </div>
+          
+          <div class="project-meta">
+            <div class="info-item">
+              <span class="info-label">Time Spent</span>
+              <span class="info-value"><%= data[:time_readable] %></span>
+            </div>
+            
+            <div class="info-item">
+              <span class="info-label">Goal</span>
+              <span class="info-value"><%= data[:effective_goal] %>h<%= data[:mercenary_count] > 0 ? " (🪖#{data[:mercenary_count]})" : "" %></span>
+            </div>
+            
+            <div class="info-item">
+              <span class="info-label">Raw Hours</span>
+              <span class="info-value"><%= data[:raw_hours].round(2) %>h</span>
+            </div>
+          </div>
+          
+          <% if project.hackatime_projects.present? && project.hackatime_projects.any? %>
+            <div class="hackatime-projects">
+              <strong>Hackatime Projects:</strong> <%= project.hackatime_projects.join(", ") %>
+            </div>
+          <% end %>
+          
+          <div class="button-row" style="margin-top: 0.75rem;">
+            <a href="<%= project_path(project) %>" target="_blank" class="project-link">Project Page</a>
+            <a href="<%= admin_weekly_overview_user_path(data[:week_number], @user) %>" target="_blank" class="project-link">Review Page</a>
+            <a href="<%= fraud_project_path(project) %>" target="_blank" class="project-link">Fraud Review</a>
+            <% if project.repo_url.present? %>
+              <a href="<%= project.repo_url %>" target="_blank" class="project-link">Repo</a>
+            <% end %>
+            <% if project.demo_url.present? %>
+              <a href="<%= project.demo_url %>" target="_blank" class="project-link">Demo</a>
+            <% end %>
+          </div>
+          
+          <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(64, 43, 32, 0.1);">
+            <span style="font-size: 0.8rem; color: #6b5b4a; margin-right: 0.5rem;">Quick Fraud Status:</span>
+            <button onclick="updateFraudStatus(<%= project.id %>, 'good')" class="action-button btn-success" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;<%= project.fraud_status == 'good' ? ' opacity: 0.5;' : '' %>">Good</button>
+            <button onclick="updateFraudStatus(<%= project.id %>, 'sus')" class="action-button" style="background: #f59e0b; color: white; padding: 0.25rem 0.5rem; font-size: 0.75rem;<%= project.fraud_status == 'sus' ? ' opacity: 0.5;' : '' %>">Sus</button>
+            <button onclick="updateFraudStatus(<%= project.id %>, 'fraud')" class="action-button btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;<%= project.fraud_status == 'fraud' ? ' opacity: 0.5;' : '' %>">Fraud</button>
+          </div>
+          
+          <!-- GitHub Commits Graph -->
+          <% if project.repo_url.present? %>
+            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(64, 43, 32, 0.1);">
+              <div style="font-size: 0.8rem; color: #6b5b4a; margin-bottom: 0.5rem;">GitHub Activity:</div>
+              <div id="commit-graph-<%= project.id %>" style="min-height: 100px; display: flex; align-items: center; justify-content: center; color: #6b5b4a; font-size: 0.85rem; border: 1px dashed rgba(64, 43, 32, 0.2); border-radius: 6px; padding: 0.5rem;">
+                Loading commits...
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="no-data">No projects found for this user.</div>
+    <% end %>
+  </div>
+
+  <!-- Shop Details Section -->
+  <div class="section-card">
+    <h2 class="section-title">Shop Details</h2>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; padding: 1rem; background: rgba(64, 43, 32, 0.03); border-radius: 8px;">
+      <div class="info-item">
+        <span class="info-label">Total Coins Spent</span>
+        <span class="info-value"><%= @total_coins_spent %><img src="<%= asset_path('coin.png') %>" alt="coin" class="coin-icon" /></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Time Traveller Mercenaries</span>
+        <span class="info-value"><%= @time_traveller_count %> unused</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Mercenaries Bought</span>
+        <span class="info-value"><%= @mercenary_purchases_by_week.values.flatten.count %> total</span>
+      </div>
+    </div>
+    
+    <div class="shop-section">
+      <!-- Mercenary History by Week -->
+      <% if @mercenary_purchases_by_week.any? %>
+        <div class="shop-subsection">
+          <h3 class="shop-subsection-title">Mercenary Purchases by Week</h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            <% @mercenary_purchases_by_week.sort.each do |week, purchases| %>
+              <div style="padding: 0.5rem 0.75rem; background: rgba(139, 69, 19, 0.1); border-radius: 6px; font-size: 0.85rem;">
+                <strong>Week <%= week %>:</strong> <%= purchases.count %> 🪖
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    
+      <!-- Main Device -->
+      <div class="shop-subsection">
+        <h3 class="shop-subsection-title">Main Device</h3>
+        <% if @main_device %>
+          <div class="device-display">
+            <div class="device-label">Selected Device</div>
+            <div class="device-name"><%= @main_device %></div>
+          </div>
+        <% else %>
+          <div class="no-data" style="padding: 1rem;">No main device selected.</div>
+        <% end %>
+      </div>
+
+      <!-- Tech Tree Upgrades -->
+      <div class="shop-subsection">
+        <h3 class="shop-subsection-title">Tech Tree Upgrades (<%= @tech_tree_purchases.count %>)</h3>
+        <% if @tech_tree_purchases.any? %>
+          <div class="upgrade-list">
+            <% @tech_tree_purchases.each do |purchase| %>
+              <div class="upgrade-item">
+                <div class="purchase-name"><%= format_shop_item_name(purchase.item_name) %></div>
+                <div class="purchase-meta"><%= purchase.coins_spent %> coins • <%= purchase.purchased_at.strftime("%m/%d/%Y") %></div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="no-data" style="padding: 1rem;">No tech tree upgrades purchased.</div>
+        <% end %>
+      </div>
+
+      <!-- Unfulfilled Purchases -->
+      <div class="shop-subsection">
+        <h3 class="shop-subsection-title">Unfulfilled Purchases (<%= @unfulfilled_purchases.count %>)</h3>
+        <% if @unfulfilled_purchases.any? %>
+          <% @unfulfilled_purchases.each do |purchase| %>
+            <div class="purchase-item">
+              <div class="purchase-info">
+                <div class="purchase-name"><%= format_shop_item_name(purchase.item_name) %></div>
+                <div class="purchase-meta">
+                  <%= purchase.coins_spent %> coins • Purchased <%= purchase.purchased_at.strftime("%m/%d/%Y %I:%M %p") %>
+                </div>
+              </div>
+              <div class="purchase-actions">
+                <a href="<%= admin_shop_purchase_details_path(purchase) %>" target="_blank" class="action-button btn-primary">Inspect</a>
+                <button class="action-button btn-success" onclick="markFulfilled(<%= purchase.id %>)">Mark Fulfilled</button>
+                <button class="action-button btn-danger" onclick="refundPurchase(<%= purchase.id %>)">Refund</button>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="no-data" style="padding: 1rem;">No unfulfilled purchases.</div>
+        <% end %>
+      </div>
+
+      <!-- Fulfilled Purchases -->
+      <div class="shop-subsection">
+        <h3 class="shop-subsection-title">Fulfilled Purchases (<%= @fulfilled_purchases.count %>)</h3>
+        <% if @fulfilled_purchases.any? %>
+          <% @fulfilled_purchases.each do |purchase| %>
+            <div class="purchase-item">
+              <div class="purchase-info">
+                <div class="purchase-name"><%= format_shop_item_name(purchase.item_name) %></div>
+                <div class="purchase-meta">
+                  <%= purchase.coins_spent %> coins • Purchased <%= purchase.purchased_at.strftime("%m/%d/%Y") %> • Fulfilled
+                </div>
+              </div>
+              <div class="purchase-actions">
+                <a href="<%= admin_shop_purchase_details_path(purchase) %>" target="_blank" class="action-button btn-primary">Inspect</a>
+                <button class="action-button btn-secondary" onclick="markUnfulfilled(<%= purchase.id %>)">Mark Unfulfilled</button>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="no-data" style="padding: 1rem;">No fulfilled purchases.</div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly Breakdown Section -->
+  <div class="section-card">
+    <h2 class="section-title">Weekly Breakdown</h2>
+    
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+        <thead style="background: rgba(64, 43, 32, 0.05);">
+          <tr>
+            <th style="text-align: left; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Week</th>
+            <th style="text-align: left; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Project</th>
+            <th style="text-align: center; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Hours</th>
+            <th style="text-align: center; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Goal</th>
+            <th style="text-align: center; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Status</th>
+            <th style="text-align: center; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Offsets</th>
+            <th style="text-align: center; padding: 0.75rem; border-bottom: 2px solid rgba(64, 43, 32, 0.1);">Coins</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @weekly_data.each do |data| %>
+            <tr style="border-bottom: 1px solid rgba(64, 43, 32, 0.05);<%= data[:week] > @current_week ? ' opacity: 0.5;' : '' %>">
+              <td style="padding: 0.75rem; font-weight: 600;">Week <%= data[:week] %></td>
+              <td style="padding: 0.75rem;">
+                <% if data[:project] %>
+                  <a href="<%= project_path(data[:project]) %>" target="_blank" style="color: #6366f1; text-decoration: none;"><%= data[:project].name.truncate(25) %></a>
+                <% else %>
+                  <span style="color: #9ca3af; font-style: italic;">No project</span>
+                <% end %>
+              </td>
+              <td style="padding: 0.75rem; text-align: center;"><%= data[:time_readable] %></td>
+              <td style="padding: 0.75rem; text-align: center;"><%= data[:effective_goal] %>h</td>
+              <td style="padding: 0.75rem; text-align: center;">
+                <% if data[:week] <= @current_week %>
+                  <span class="goal-indicator <%= data[:goal_met] ? 'goal-met' : 'goal-not-met' %>">
+                    <%= data[:goal_met] ? '✓' : '✗' %>
+                  </span>
+                <% else %>
+                  <span style="color: #9ca3af;">—</span>
+                <% end %>
+              </td>
+              <td style="padding: 0.75rem; text-align: center;">
+                <% if data[:mercenary_offset] > 0 || data[:arbitrary_offset] != 0 %>
+                  <span style="font-size: 0.8rem;">
+                    <% if data[:mercenary_offset] > 0 %>🪖<%= data[:mercenary_offset] %><% end %>
+                    <% if data[:arbitrary_offset] != 0 %> ±<%= data[:arbitrary_offset] %><% end %>
+                  </span>
+                <% else %>
+                  <span style="color: #9ca3af;">—</span>
+                <% end %>
+              </td>
+              <td style="padding: 0.75rem; text-align: center;">
+                <% if data[:coins_earned] > 0 %>
+                  <%= data[:coins_earned] %><img src="<%= asset_path('coin.png') %>" alt="coin" style="width: 14px; height: 14px; vertical-align: middle; margin-left: 2px;" />
+                <% else %>
+                  <span style="color: #9ca3af;">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Audit History Section -->
+  <div class="section-card">
+    <h2 class="section-title">Audit History</h2>
+    
+    <!-- Fraud Status History -->
+    <% if @fraud_logs.any? %>
+      <div class="shop-subsection">
+        <h3 class="shop-subsection-title">Fraud Status Changes</h3>
+        <div style="max-height: 300px; overflow-y: auto;">
+          <% @fraud_logs.each do |log| %>
+            <div style="padding: 0.75rem; border-bottom: 1px solid rgba(64, 43, 32, 0.05); font-size: 0.85rem;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                <span style="font-weight: 600; color: #402b20;"><%= log['action'] %></span>
+                <span style="color: #6b5b4a; font-size: 0.8rem;"><%= Time.parse(log['timestamp']).strftime("%m/%d/%Y %I:%M %p") rescue log['timestamp'] %></span>
+              </div>
+              <div style="color: #6b5b4a;">
+                by <%= log['actor_name'] || 'System' %>
+                <% if log['details'] %>
+                  <% if log['details']['old_fraud_status'] && log['details']['new_fraud_status'] %>
+                    • <%= log['details']['old_fraud_status'] %> → <%= log['details']['new_fraud_status'] %>
+                  <% end %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+    
+    <!-- Recent Audit Logs -->
+    <div class="shop-subsection">
+      <h3 class="shop-subsection-title">Recent Activity (<%= @audit_logs.count %> shown)</h3>
+      <% if @audit_logs.any? %>
+        <details>
+          <summary style="cursor: pointer; padding: 0.5rem; background: rgba(64, 43, 32, 0.03); border-radius: 6px; font-weight: 500; color: #402b20;">
+            Click to expand audit logs
+          </summary>
+          <div style="max-height: 400px; overflow-y: auto; margin-top: 0.5rem;">
+            <% @audit_logs.each do |log| %>
+              <div style="padding: 0.75rem; border-bottom: 1px solid rgba(64, 43, 32, 0.05); font-size: 0.85rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                  <span style="font-weight: 600; color: #402b20;"><%= log['action'] %></span>
+                  <span style="color: #6b5b4a; font-size: 0.8rem;"><%= Time.parse(log['timestamp']).strftime("%m/%d/%Y %I:%M %p") rescue log['timestamp'] %></span>
+                </div>
+                <div style="color: #6b5b4a;">
+                  by <%= log['actor_name'] || 'System' %>
+                  <% if log['details'] && log['details'].any? %>
+                    <div style="margin-top: 0.25rem; padding: 0.25rem 0.5rem; background: rgba(64, 43, 32, 0.02); border-radius: 4px; font-size: 0.8rem;">
+                      <% log['details'].each do |key, value| %>
+                        <span style="margin-right: 0.75rem;"><strong><%= key.humanize %>:</strong> <%= value.to_s.truncate(50) %></span>
+                      <% end %>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </details>
+      <% else %>
+        <div class="no-data" style="padding: 1rem;">No audit logs available.</div>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Export Section -->
+  <div class="section-card">
+    <h2 class="section-title">Export</h2>
+    <div class="button-row">
+      <button onclick="exportUserSummary()" class="action-button btn-primary">📋 Copy Summary to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('turbo:load', function() {
+  initializePurchaseActions();
+  loadHackatimeTrust();
+  loadGitHubCommits();
+});
+
+if (document.readyState !== 'loading') {
+  initializePurchaseActions();
+  loadHackatimeTrust();
+  loadGitHubCommits();
+}
+
+function initializePurchaseActions() {
+  // Initialization if needed
+}
+
+function loadHackatimeTrust() {
+  const userId = <%= @user.id %>;
+  const element = document.getElementById(`hackatime-trust-${userId}`);
+  if (!element) return;
+  
+  fetch(`/admin/users/${userId}/hackatime_trust`, {
+    method: 'GET',
+    headers: {
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+      'Accept': 'application/json'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    element.innerHTML = '';
+    const span = document.createElement('span');
+    span.style.fontWeight = '600';
+    
+    switch(data.status) {
+      case 'trusted':
+        span.style.color = '#059669';
+        span.textContent = '✓ Trusted';
+        break;
+      case 'neutral':
+        span.style.color = '#2563eb';
+        span.textContent = '○ Neutral';
+        break;
+      case 'banned':
+        span.style.color = '#dc2626';
+        span.textContent = '✗ Banned';
+        break;
+      case 'error':
+        span.style.color = '#dc2626';
+        span.textContent = '⚠ Error';
+        span.title = data.message || 'API Error';
+        break;
+      default:
+        span.style.color = '#6b7280';
+        span.textContent = '? Unknown';
+        span.title = data.message || 'Unknown status';
+    }
+    element.appendChild(span);
+  })
+  .catch(error => {
+    console.error('Error loading hackatime trust:', error);
+    element.innerHTML = '<span style="color: #dc2626; font-weight: 600;">⚠ Error</span>';
+  });
+}
+
+function loadGitHubCommits() {
+  const projectData = [
+    <% @project_data.each do |data| %>
+      <% if data[:project].repo_url.present? %>
+        { projectId: <%= data[:project].id %>, weekNumber: <%= data[:week_number] %> },
+      <% end %>
+    <% end %>
+  ];
+  
+  projectData.forEach(({ projectId, weekNumber }) => {
+    const container = document.getElementById(`commit-graph-${projectId}`);
+    if (!container) return;
+    
+    fetch(`/admin/projects/${projectId}/github-commits?week=${weekNumber}`)
+      .then(response => {
+        if (!response.ok) throw new Error('Failed to fetch');
+        return response.json();
+      })
+      .then(data => {
+        const beforeCount = data.before_week_commits || 0;
+        const weekCommits = data.week_commits || [];
+        
+        let html = `<div style="width: 100%; text-align: left; font-size: 0.8rem;">`;
+        html += `<div style="margin-bottom: 0.5rem;"><strong>${beforeCount}</strong> commits before week, <strong>${weekCommits.length}</strong> during week</div>`;
+        
+        if (weekCommits.length > 0) {
+          const totalAdditions = weekCommits.reduce((sum, c) => sum + (c.additions || 0), 0);
+          const totalDeletions = weekCommits.reduce((sum, c) => sum + (c.deletions || 0), 0);
+          html += `<div style="color: #059669;">+${totalAdditions} additions</div>`;
+          html += `<div style="color: #dc2626;">-${totalDeletions} deletions</div>`;
+        } else {
+          html += `<div style="color: #6b5b4a; font-style: italic;">No commits during this week</div>`;
+        }
+        html += `</div>`;
+        
+        container.innerHTML = html;
+      })
+      .catch(error => {
+        console.error('Error loading commits for project', projectId, ':', error);
+        container.innerHTML = '<span style="color: #dc2626;">Failed to load commits</span>';
+      });
+  });
+}
+
+function quickBanUser(userId) {
+  if (!confirm('Are you sure you want to BAN this user? They will not be able to create projects, submit projects, vote, or use the market.')) return;
+  
+  fetch(`/admin/users/${userId}/set_banned`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert(data.message);
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to ban user. Please try again.');
+  });
+}
+
+function updateFraudStatus(projectId, newStatus) {
+  const messages = {
+    'good': 'Mark this project as GOOD (passed fraud review)?',
+    'sus': 'Mark this project as SUS (suspicious)?',
+    'fraud': 'Mark this project as FRAUD?'
+  };
+  
+  if (!confirm(messages[newStatus] || 'Update fraud status?')) return;
+  
+  fetch(`/admin/projects/${projectId}/update_fraud_status`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ fraud_status: newStatus, fraud_reasoning: '' })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to update fraud status. Please try again.');
+  });
+}
+
+function exportUserSummary() {
+  const summary = `User Review Summary
+==================
+Name: <%= @user.name %>
+Display Name: <%= @user.display_name.presence || 'N/A' %>
+Slack ID: <%= @user.slack_id %>
+Status: <%= @user.status %>
+Total Coins: <%= @user.coins || 0 %>
+Total Projects: <%= @user.projects.visible.count %>
+IDV Status: <%= @user.idv_rec.present? ? 'Verified' : 'Not Verified' %>
+Main Device: <%= @main_device || 'None' %>
+Total Coins Spent: <%= @total_coins_spent %>
+
+Weekly Summary:
+<% @weekly_data.each do |data| %>
+Week <%= data[:week] %>: <%= data[:time_readable] %> / <%= data[:effective_goal] %>h - <%= data[:goal_met] ? 'Met' : 'Not Met' %><%= data[:project] ? " - #{data[:project].name}" : '' %>
+<% end %>
+`;
+
+  navigator.clipboard.writeText(summary).then(() => {
+    alert('Summary copied to clipboard!');
+  }).catch(err => {
+    console.error('Failed to copy:', err);
+    alert('Failed to copy to clipboard');
+  });
+}
+
+function quickApproveAndNotify(userId) {
+  if (!confirm('Approve this user and send them a Slack notification about their framework?')) return;
+  
+  fetch(`/admin/users/${userId}/quick_approve_and_notify`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert(data.message);
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to approve user. Please try again.');
+  });
+}
+
+function updateUserStatus(userId, newStatus) {
+  const statusMessages = {
+    'working': 'Mark this user as working? They will be able to create and submit projects.',
+    'approved': 'Mark this user as approved? This indicates they have passed fraud review.',
+    'out': 'Mark this user as out? They will see "your siege has failed" but can still participate.',
+    'banned': 'Ban this user? They will not be able to create projects, submit projects, vote, or use the market.',
+    'new': 'Mark this user as new? This means they haven\'t completed the welcome flow.'
+  };
+  
+  const actionMap = {
+    'working': 'set_active',
+    'approved': 'set_approved',
+    'out': 'set_out',
+    'banned': 'set_banned',
+    'new': 'set_active'
+  };
+  
+  const message = statusMessages[newStatus] || `Change this user's status to ${newStatus}?`;
+  const action = actionMap[newStatus] || 'set_active';
+    
+  if (confirm(message)) {
+    fetch(`/admin/users/${userId}/${action}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        location.reload();
+      } else {
+        alert('Error updating user status: ' + (data.error || 'Unknown error'));
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Error updating user status. Please try again.');
+    });
+  } else {
+    // Revert the select if user cancels
+    location.reload();
+  }
+}
+
+function markFulfilled(purchaseId) {
+  if (!confirm('Mark this purchase as fulfilled?')) return;
+  
+  fetch(`/admin/shop-purchases/${purchaseId}/fulfillment`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ fulfilled: true })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to update purchase. Please try again.');
+  });
+}
+
+function markUnfulfilled(purchaseId) {
+  if (!confirm('Mark this purchase as unfulfilled?')) return;
+  
+  fetch(`/admin/shop-purchases/${purchaseId}/fulfillment`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ fulfilled: false })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to update purchase. Please try again.');
+  });
+}
+
+function refundPurchase(purchaseId) {
+  if (!confirm('Refund this purchase? The coins will be returned to the user.')) return;
+  
+  fetch(`/admin/shop-purchases/${purchaseId}/refund`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to refund purchase. Please try again.');
+  });
+}
+</script>

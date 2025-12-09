@@ -71,6 +71,16 @@ class SlackNotificationService
     Rails.logger.error "Failed to send review notification for project #{project.id}: #{e.message}"
   end
 
+  def send_user_approved_notification(user)
+    return unless user.slack_id.present?
+
+    message = "You've been approved to get your siege framework! Follow this link <to add link> to finalize fulfillment details"
+    send_direct_message(user.slack_id, message)
+  rescue => e
+    Rails.logger.error "Failed to send approval notification for user #{user.id}: #{e.message}"
+    raise
+  end
+
   def handle_reply_message(user_slack_id, reply_text)
     # Find user by slack_id
     user = User.find_by(slack_id: user_slack_id)
