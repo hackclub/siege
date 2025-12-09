@@ -74,7 +74,8 @@ export default class extends Controller {
     // Tech tree state
     this.techTreeData = null
     this.viewingDeviceType = null
-    this.userMainDeviceBranchId = null
+    this.userMainDeviceBranchId = undefined // undefined = not loaded, null = no device
+    this.mainDeviceLoaded = false
     this.currentBranchId = null
     this.techTreePurchases = {}
     this.techTreeZoom = 1
@@ -309,10 +310,12 @@ export default class extends Controller {
       }
       const data = await response.json()
       this.userMainDeviceBranchId = data.main_device || null
+      this.mainDeviceLoaded = true
       console.log('Main device loaded from server:', this.userMainDeviceBranchId)
     } catch (error) {
       console.error('Failed to preload main device:', error)
       this.userMainDeviceBranchId = null
+      this.mainDeviceLoaded = true
     }
   }
 
@@ -542,7 +545,7 @@ export default class extends Controller {
     
     this.updateTechTreeCoins()
     
-    if (!this.techTreeData || this.userMainDeviceBranchId === null) {
+    if (!this.techTreeData || !this.mainDeviceLoaded) {
       this.showStatus('loading', 'Loading tech tree data...')
       let attempts = 0
       const maxAttempts = 100
@@ -550,7 +553,7 @@ export default class extends Controller {
       this.checkInterval = setInterval(() => {
         attempts++
         
-        if (this.techTreeData && this.userMainDeviceBranchId !== null) {
+        if (this.techTreeData && this.mainDeviceLoaded) {
           clearInterval(this.checkInterval)
           this.checkInterval = null
           this.closeStatusModal()

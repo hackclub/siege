@@ -19,7 +19,20 @@ class SyncUsersToAirtableJob < ApplicationJob
     city: "fld9jJVxKMnfxK42D",
     postcode: "fldZZ7xACLXKHNbaH",
     state: "fldCUSE9LP6OOFb0A",
-    country: "fldBP2ZpMhDlsj6x8"
+    country: "fldBP2ZpMhDlsj6x8",
+    main_device: "fldkEhLR46RkIkEcD",
+    upgrades: "fldyVz8nlXDfBvoZD",
+    unfulfilled_physical_items: "fldGiBqzVVHXeBWQF",
+    unfulfilled_digital_items: "fldqmHotTFl5d1tyO"
+  }
+
+  MAIN_DEVICE_MAPPING = {
+    "framework_12" => "Framework 12",
+    "framework_13" => "Framework Mainboard",
+    "ipad_mini" => "iPad Mini",
+    "oneplus_pad_2" => "OnePlus Pad 2",
+    "galaxy_tab_s10_fe" => "Galaxy Tab S10 FE+",
+    "laptop_grant_base" => "Laptop Grant"
   }
 
   WEEK_FIELD_IDS = {
@@ -195,7 +208,136 @@ class SyncUsersToAirtableJob < ApplicationJob
       fields[WEEK_SHIPPED_FIELD_IDS[week_num]] = shipped
     end
 
+    # Main device
+    fields[FIELD_IDS[:main_device]] = main_device_for_user(user)
+
+    # Upgrades (comma-separated list of device upgrades)
+    fields[FIELD_IDS[:upgrades]] = upgrades_for_user(user)
+
+    # Unfulfilled physical and digital items
+    fields[FIELD_IDS[:unfulfilled_physical_items]] = unfulfilled_physical_items_for_user(user)
+    fields[FIELD_IDS[:unfulfilled_digital_items]] = unfulfilled_digital_items_for_user(user)
+
     fields
+  end
+
+  def main_device_for_user(user)
+    return nil if user.main_device.blank?
+
+    # Check if user has upgraded to Framework 13 or 16
+    if user.main_device == "framework_12"
+      if user.shop_purchases.exists?(item_name: "framework_16_upgrade_12")
+        return "Framework 16"
+      elsif user.shop_purchases.exists?(item_name: "framework_13_upgrade")
+        return "Framework 13"
+      end
+    end
+
+    MAIN_DEVICE_MAPPING[user.main_device]
+  end
+
+  def upgrades_for_user(user)
+    tech_tree_data = load_tech_tree_data
+    return nil if tech_tree_data.nil?
+
+    upgrade_item_ids = extract_upgrade_item_ids(tech_tree_data)
+    return nil if upgrade_item_ids.empty?
+
+    purchased_upgrades = user.shop_purchases
+      .where(item_name: upgrade_item_ids)
+      .pluck(:item_name)
+      .uniq
+
+    return nil if purchased_upgrades.empty?
+
+    # Map item IDs to human-readable titles
+    upgrade_titles = purchased_upgrades.map { |item_id| upgrade_title_for(item_id, tech_tree_data) }.compact
+    upgrade_titles.join(", ")
+  end
+
+  def load_tech_tree_data
+    @tech_tree_data ||= begin
+      path = Rails.root.join("config", "tech_tree_data.json")
+      JSON.parse(File.read(path)) if File.exist?(path)
+    end
+  end
+
+  def extract_upgrade_item_ids(tech_tree_data)
+    item_ids = []
+    tech_tree_data.each do |_category_name, category_data|
+      next unless category_data["branches"]
+
+      category_data["branches"].each do |_branch_name, branch_items|
+        branch_items.each do |_direction, item|
+          next unless item.is_a?(Hash) && item["id"]
+          item_ids << item["id"]
+        end
+      end
+    end
+    item_ids.uniq
+  end
+
+  def upgrade_title_for(item_id, tech_tree_data)
+    tech_tree_data.each do |_category_name, category_data|
+      next unless category_data["branches"]
+
+      category_data["branches"].each do |_branch_name, branch_items|
+        branch_items.each do |_direction, item|
+          next unless item.is_a?(Hash)
+          return item["title"] if item["id"] == item_id
+        end
+      end
+    end
+    nil
+  end
+
+  def unfulfilled_physical_items_for_user(user)
+    # Get physical item names that are not digital
+    physical_item_names = PhysicalItem.where(digital: false).pluck(:name)
+
+    # Get unfulfilled purchases matching physical items, excluding time travelling mercenaries
+    items = user.shop_purchases
+      .where(fulfilled: false)
+      .where(item_name: physical_item_names)
+      .where.not(item_name: "Time travelling mercenary")
+      .pluck(:item_name)
+
+    return nil if items.empty?
+
+    # Convert to human-readable names (PhysicalItem names are already readable,
+    # but tech tree items need title lookup)
+    readable_items = items.map { |item| item_to_human_readable(item) }
+    readable_items.join(", ")
+  end
+
+  def unfulfilled_digital_items_for_user(user)
+    # Get physical item names that are digital
+    digital_item_names = PhysicalItem.where(digital: true).pluck(:name)
+
+    # Get unfulfilled purchases matching digital items, excluding time travelling mercenaries
+    items = user.shop_purchases
+      .where(fulfilled: false)
+      .where(item_name: digital_item_names)
+      .where.not(item_name: "Time travelling mercenary")
+      .pluck(:item_name)
+
+    return nil if items.empty?
+
+    # Convert to human-readable names
+    readable_items = items.map { |item| item_to_human_readable(item) }
+    readable_items.join(", ")
+  end
+
+  def item_to_human_readable(item_name)
+    # First check if it's a tech tree item ID and get its title
+    tech_tree_data = load_tech_tree_data
+    if tech_tree_data
+      title = upgrade_title_for(item_name, tech_tree_data)
+      return title if title.present?
+    end
+
+    # Otherwise return as-is (PhysicalItem names are already human readable)
+    item_name
   end
 
   def with_rate_limit_retry(max_attempts: 6, base_sleep: 1.0, jitter: 0.5, operation: nil, count: nil)
