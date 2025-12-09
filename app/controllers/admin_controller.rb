@@ -2433,8 +2433,8 @@ class AdminController < ApplicationController
   end
 
   def calculate_device_stats
-    # Get all users with a main device set
-    users_with_devices = User.where.not(main_device: nil)
+    # Get all working users with a main device set
+    users_with_devices = User.where(status: "working").where.not(main_device: nil)
 
     # Count each main device type
     laptop_grants = users_with_devices.where(main_device: "laptop_grant_base").count
@@ -2606,7 +2606,6 @@ def require_admin_access
       update_reviewer_feedback 
       save_reviewer_multiplier 
       update_project_status_admin
-      update_fraud_status
       submit_to_airtable
       update_arbitrary_offset
       github_commits

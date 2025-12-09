@@ -1,5 +1,5 @@
 class UserReviewController < ApplicationController
-  before_action :require_fraud_or_admin_access
+  before_action :require_admin_access
 
   def index
     @name_filter = params[:name].presence
@@ -91,9 +91,9 @@ class UserReviewController < ApplicationController
 
   private
 
-  def require_fraud_or_admin_access
-    unless current_user&.can_access_fraud_dashboard? || current_user&.can_review?
-      redirect_to keep_path, alert: "Access denied. Fraud team or admin privileges required."
+  def require_admin_access
+    unless current_user&.can_manage_users?
+      redirect_to keep_path, alert: "Access denied. Admin privileges required."
     end
   end
 
