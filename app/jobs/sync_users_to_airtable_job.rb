@@ -69,6 +69,23 @@ class SyncUsersToAirtableJob < ApplicationJob
     14 => "fldgtuWuO2JipVVbD"
   }
 
+  WEEK_GOAL_FIELD_IDS = {
+    1 => "fldLkkxx2Ry8FOI6Y",
+    2 => "fldQEKG4tjILiEApg",
+    3 => "fldUtqFCeOUMo2PbW",
+    4 => "fld67tXlq3fLBPvZt",
+    5 => "fld6aFvK08HQVOssR",
+    6 => "fldGyHu6QPSXdEEb9",
+    7 => "fldHv3qQ7govJxmLc",
+    8 => "fldQuNuhVIdy5scdD",
+    9 => "fldAHWU5YfBYA8Sra",
+    10 => "fldqVcE0zoCXh17xD",
+    11 => "fldlOlhwCKvGwpTsa",
+    12 => "fldXyrSn32LmZE2r2",
+    13 => "fld6jMCtZyj6c8UVj",
+    14 => "fldJj12lEEgAmQ8TS"
+  }
+
   def perform
     Rails.logger.info "[SyncUsersToAirtableJob] Starting"
 
@@ -206,6 +223,18 @@ class SyncUsersToAirtableJob < ApplicationJob
           .exists?
       end
       fields[WEEK_SHIPPED_FIELD_IDS[week_num]] = shipped
+    end
+
+    # Weekly goal (effective hour goal for each week)
+    (1..14).each do |week_num|
+      user_week = user.user_weeks.find_by(week: week_num)
+      goal = if user_week
+        user_week.effective_hour_goal.to_f
+      else
+        # Default goal: 9 hours for week 5, 10 hours for all other weeks
+        week_num == 5 ? 9.0 : 10.0
+      end
+      fields[WEEK_GOAL_FIELD_IDS[week_num]] = goal.round(1)
     end
 
     # Main device
