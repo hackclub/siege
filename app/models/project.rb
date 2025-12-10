@@ -8,6 +8,7 @@ class Project < ApplicationRecord
   before_create :set_time_override_from_flipper
   after_initialize :set_time_override_from_flipper, if: :new_record?
   after_create :associate_with_user_week
+  after_commit :sync_user_to_airtable, if: :saved_change_to_status?
 
   validates :name, presence: true
   validates :description, presence: true, length: { maximum: 1000 }
@@ -472,5 +473,9 @@ class Project < ApplicationRecord
     end
   rescue => e
     Rails.logger.error "Failed to associate project #{id} with UserWeek: #{e.message}"
+  end
+
+  def sync_user_to_airtable
+    SyncUserToAirtableJob.perform_later(user_id) if user_id.present?
   end
 end

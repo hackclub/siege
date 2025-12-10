@@ -33,7 +33,7 @@ production:
 
   sync_users_to_airtable:
     command: "rake sync:users_to_airtable"
-    schedule: every 3 hours
+    schedule: every hour
 
   update_hackatime_days:
     class: UpdateHackatimeDaysJob

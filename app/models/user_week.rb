@@ -6,6 +6,8 @@ class UserWeek < ApplicationRecord
   validates :arbitrary_offset, presence: true, numericality: true
   validates :mercenary_offset, presence: true, numericality: { greater_than_or_equal_to: 0 }
   validates :user_id, uniqueness: { scope: :week }
+
+  after_commit :sync_user_to_airtable, if: :goal_changed?
   
   # Calculate total offset (mercenary + arbitrary)
   def total_offset
@@ -31,4 +33,14 @@ class UserWeek < ApplicationRecord
   
   # Scope to find all UserWeeks for a specific user
   scope :for_user, ->(user) { where(user: user) }
+
+  private
+
+  def goal_changed?
+    saved_change_to_arbitrary_offset? || saved_change_to_mercenary_offset?
+  end
+
+  def sync_user_to_airtable
+    SyncUserToAirtableJob.perform_later(user_id) if user_id.present?
+  end
 end

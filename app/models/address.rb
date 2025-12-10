@@ -28,6 +28,8 @@ class Address < ApplicationRecord
 
   validates :user_id, uniqueness: true, presence: true
 
+  after_commit :sync_user_to_airtable
+
   def human_country
     return nil unless country.present?
 
@@ -67,5 +69,9 @@ class Address < ApplicationRecord
     self.state = state&.strip
     self.postcode = postcode&.strip&.upcase
     self.country = country&.strip
+  end
+
+  def sync_user_to_airtable
+    SyncUserToAirtableJob.perform_later(user_id) if user_id.present?
   end
 end

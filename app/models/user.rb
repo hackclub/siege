@@ -34,6 +34,7 @@ class User < ApplicationRecord
 
   after_create :ensure_flipper_registration
   after_update :ensure_flipper_registration, if: :saved_change_to_rank?
+  after_update :sync_to_airtable, if: :should_sync_to_airtable?
   accepts_nested_attributes_for :address
 
   # Ensure audit_logs is always an array
@@ -502,5 +503,13 @@ tech_tree_item_identifiers << item["id"] if item["id"]
   rescue => e
     Rails.logger.error "Slack API error for user #{id}: #{e.message}"
     nil
+  end
+
+  def should_sync_to_airtable?
+    saved_change_to_status? || saved_change_to_main_device? || saved_change_to_email? || saved_change_to_display_name?
+  end
+
+  def sync_to_airtable
+    SyncUserToAirtableJob.perform_later(id)
   end
 end

@@ -8,6 +8,7 @@ class ShopPurchase < ApplicationRecord
   validates :purchased_at, presence: true
 
   after_create :associate_with_user_week
+  after_commit :sync_user_to_airtable
 
   scope :fulfilled, -> { where(fulfilled: true) }
   scope :unfulfilled, -> { where(fulfilled: false) }
@@ -179,5 +180,9 @@ class ShopPurchase < ApplicationRecord
     
     # Update the mercenary offset count
     user_week.increment!(:mercenary_offset)
+  end
+
+  def sync_user_to_airtable
+    SyncUserToAirtableJob.perform_later(user_id) if user_id.present?
   end
 end
