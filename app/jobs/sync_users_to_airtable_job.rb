@@ -155,13 +155,18 @@ class SyncUsersToAirtableJob < ApplicationJob
     begin
       # Fetch all records in batches (Norairrecord handles pagination internally on .all)
       records = with_rate_limit_retry(operation: "fetch_all") { table.all }
+      Rails.logger.info "[SyncUsersToAirtableJob] Fetched #{records.size} existing records from Airtable"
       records.each do |rec|
-        # Airtable returns fields keyed by field ID when using Norairrecord
-        slack_id_value = rec[FIELD_IDS[:slack_id]]
-        index[slack_id_value] = rec if slack_id_value.present?
+        # Norairrecord returns fields keyed by field name, not ID
+        slack_id_value = rec.fields["Slack ID"]
+        if slack_id_value.present?
+          index[slack_id_value] = rec
+        end
       end
+      Rails.logger.info "[SyncUsersToAirtableJob] Indexed #{index.size} records by slack_id"
     rescue => e
       Rails.logger.error "[SyncUsersToAirtableJob] Failed to fetch existing records: #{e.message}"
+      Rails.logger.error e.backtrace.first(5).join("\n")
     end
     index
   end
