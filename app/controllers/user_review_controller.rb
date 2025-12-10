@@ -39,6 +39,7 @@ class UserReviewController < ApplicationController
     @users = @users.offset(offset).limit(@per_page)
 
     @user_stats = calculate_user_stats(@users)
+    @approval_leaderboard = calculate_approval_leaderboard
   end
 
   def show
@@ -143,6 +144,27 @@ class UserReviewController < ApplicationController
     end
 
     user.shop_purchases.where(item_name: tech_tree_item_identifiers)
+  end
+
+  def calculate_approval_leaderboard
+    approval_counts = Hash.new(0)
+
+    User.where(status: "approved").find_each do |user|
+      user.audit_logs.each do |log|
+        if log["action"]&.include?("approved") || log["action"]&.include?("quick approved")
+          actor_id = log["actor_id"]
+          actor_name = log["actor_name"]
+          if actor_id.present?
+            approval_counts[actor_id] ||= { name: actor_name, count: 0 }
+            approval_counts[actor_id][:count] += 1
+          end
+        end
+      end
+    end
+
+    approval_counts.values
+      .sort_by { |entry| -entry[:count] }
+      .first(10)
   end
 
   def build_weekly_breakdown(user)

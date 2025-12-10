@@ -235,6 +235,61 @@
       color: #6b5b4a;
       font-weight: 500;
     }
+
+    .leaderboard-section {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(64, 43, 32, 0.2);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .leaderboard-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #402b20;
+      margin-bottom: 1rem;
+    }
+
+    .leaderboard-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(64, 43, 32, 0.05);
+      border: 1px solid rgba(64, 43, 32, 0.15);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .leaderboard-rank {
+      font-weight: 700;
+      color: #6b5b4a;
+      font-size: 0.85rem;
+    }
+
+    .leaderboard-rank.gold { color: #ca8a04; }
+    .leaderboard-rank.silver { color: #64748b; }
+    .leaderboard-rank.bronze { color: #a16207; }
+
+    .leaderboard-name {
+      font-weight: 600;
+      color: #402b20;
+    }
+
+    .leaderboard-count {
+      background: #059669;
+      color: white;
+      padding: 0.15rem 0.5rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
   </style>
 <% end %>
 
@@ -289,6 +344,23 @@
       </div>
     <% end %>
   </div>
+
+  <% if @approval_leaderboard.any? %>
+    <div class="leaderboard-section">
+      <h3 class="leaderboard-title">User Approval Leaderboard</h3>
+      <div class="leaderboard-list">
+        <% @approval_leaderboard.each_with_index do |entry, index| %>
+          <div class="leaderboard-item">
+            <span class="leaderboard-rank <%= index == 0 ? 'gold' : (index == 1 ? 'silver' : (index == 2 ? 'bronze' : '')) %>">
+              #<%= index + 1 %>
+            </span>
+            <span class="leaderboard-name"><%= entry[:name] || "Unknown" %></span>
+            <span class="leaderboard-count"><%= entry[:count] %></span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
 
   <div class="users-count">
     Showing <%= @users.count %> user<%= @users.count == 1 ? '' : 's' %>

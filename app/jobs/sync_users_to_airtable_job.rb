@@ -23,7 +23,9 @@ class SyncUsersToAirtableJob < ApplicationJob
     main_device: "fldkEhLR46RkIkEcD",
     upgrades: "fldyVz8nlXDfBvoZD",
     unfulfilled_physical_items: "fldGiBqzVVHXeBWQF",
-    unfulfilled_digital_items: "fldqmHotTFl5d1tyO"
+    unfulfilled_digital_items: "fldqmHotTFl5d1tyO",
+    normal_expansion_cards: "fldFWAcovkucEig81",
+    fancy_expansion_cards: "fld9syDH1J32RyCJs"
   }
 
   MAIN_DEVICE_MAPPING = {
@@ -252,6 +254,11 @@ class SyncUsersToAirtableJob < ApplicationJob
     fields[FIELD_IDS[:unfulfilled_physical_items]] = unfulfilled_physical_items_for_user(user)
     fields[FIELD_IDS[:unfulfilled_digital_items]] = unfulfilled_digital_items_for_user(user)
 
+    # Expansion cards
+    expansion_card_counts = expansion_cards_for_user(user)
+    fields[FIELD_IDS[:normal_expansion_cards]] = expansion_card_counts[:normal]
+    fields[FIELD_IDS[:fancy_expansion_cards]] = expansion_card_counts[:fancy]
+
     fields
   end
 
@@ -330,12 +337,21 @@ class SyncUsersToAirtableJob < ApplicationJob
     physical_item_names = PhysicalItem.where(digital: false).pluck(:name)
 
     # Get unfulfilled purchases matching physical items, excluding time travelling mercenaries
-    items = user.shop_purchases
+    physical_items = user.shop_purchases
       .where(fulfilled: false)
       .where(item_name: physical_item_names)
       .where.not(item_name: "Time travelling mercenary")
       .pluck(:item_name)
 
+    # Get unfulfilled mystereeple shop items
+    mystereeple_items = user.shop_purchases
+      .where(fulfilled: false)
+      .where.not(mystereeple_shop_item_id: nil)
+      .includes(:mystereeple_shop_item)
+      .map { |p| p.mystereeple_shop_item&.name }
+      .compact
+
+    items = physical_items + mystereeple_items
     return nil if items.empty?
 
     # Convert to human-readable names (PhysicalItem names are already readable,
@@ -372,6 +388,23 @@ class SyncUsersToAirtableJob < ApplicationJob
 
     # Otherwise return as-is (PhysicalItem names are already human readable)
     item_name
+  end
+
+  def expansion_cards_for_user(user)
+    # Count USB expansion cards purchased (framework_12 and framework_13 mainboard branches)
+    usb_expansion_cards = user.shop_purchases.where(item_name: ["expansion_card_12", "expansion_card_13"]).count
+
+    # Count fancy expansion cards purchased (framework_12 and framework_13 mainboard branches)
+    fancy_expansion_cards = user.shop_purchases.where(item_name: ["fancy_expansion_card_12", "fancy_expansion_card_13"]).count
+
+    # Normal = 4 (base) + USB bought - fancy bought
+    normal_count = 4 + usb_expansion_cards - fancy_expansion_cards
+    normal_count = [normal_count, 0].max
+
+    {
+      normal: normal_count,
+      fancy: fancy_expansion_cards
+    }
   end
 
   def with_rate_limit_retry(max_attempts: 6, base_sleep: 1.0, jitter: 0.5, operation: nil, count: nil)
