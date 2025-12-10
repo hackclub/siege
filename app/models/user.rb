@@ -34,7 +34,7 @@ class User < ApplicationRecord
 
   after_create :ensure_flipper_registration
   after_update :ensure_flipper_registration, if: :saved_change_to_rank?
-  after_update :sync_to_airtable, if: :should_sync_to_airtable?
+  after_commit :sync_to_airtable, if: :should_sync_to_airtable?, on: :update
   accepts_nested_attributes_for :address
 
   # Ensure audit_logs is always an array
@@ -390,6 +390,9 @@ tech_tree_item_identifiers << item["id"] if item["id"]
       update(coins: coins + total_refund)
     end
 
+    # Sync to Airtable after tech tree refund
+    SyncUserToAirtableJob.perform_later(id)
+
     total_refund
   end
 
@@ -506,10 +509,15 @@ tech_tree_item_identifiers << item["id"] if item["id"]
   end
 
   def should_sync_to_airtable?
-    saved_change_to_status? || saved_change_to_main_device? || saved_change_to_email? || saved_change_to_display_name?
+    should_sync = saved_change_to_status? || saved_change_to_main_device? || saved_change_to_email? || saved_change_to_display_name? || saved_change_to_name?
+    if should_sync
+      Rails.logger.info "[AirtableSync] User #{id} should sync - changes: #{saved_changes.slice('status', 'main_device', 'email', 'display_name', 'name')}"
+    end
+    should_sync
   end
 
   def sync_to_airtable
+    Rails.logger.info "[AirtableSync] Enqueuing SyncUserToAirtableJob for user #{id}"
     SyncUserToAirtableJob.perform_later(id)
   end
 end

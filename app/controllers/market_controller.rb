@@ -275,6 +275,9 @@ class MarketController < ApplicationController
       # Delete all purchases of this item
       purchases.destroy_all
 
+      # Sync user to Airtable after refund
+      SyncUserToAirtableJob.perform_later(current_user.id)
+
       # Log refund action (differentiate between user and admin)
       action_text = can_access_admin? ? "Item refunded by admin" : "Item refunded (tech tree switch)"
       current_user.add_audit_log(

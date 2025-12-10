@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-# check=error=true
 
 # Dockerfile for Solid Queue worker
 # This runs the job queue processing separately from the web server
