@@ -128,7 +128,8 @@
 					"description": "Upgrade your 250GB storage expansion card to a 1TB one.",
 					"dynamicMaxPurchases": "250GB Storage Expansion Card",
 					"currentPurchases": 0,
-					"purchased": false
+					"purchased": false,
+					"requires": "250GB Storage Expansion Card"
 				},
 				"left-1": {
 					"id": "expansion_card_12",
@@ -212,7 +213,7 @@
 					"purchased": false
 				},
 				"left1": {
-					"id": "fancy_expansion_card_12",
+					"id": "fancy_expansion_card_13",
 					"title": "Fancy Expansion Card",
 					"price": 50,
 					"description": "Upgrade one of your expansion cards to a fancy one. If you want this to be in addition to the other ones, buy a regular card as well. This includes: Audio, displayport, ethernet, hdmi, microsd, and sd.",
@@ -221,7 +222,7 @@
 					"purchased": false
 				},
 				"left": {
-					"id": "storage_expansion_card_12",
+					"id": "storage_expansion_card_13",
 					"title": "250GB Storage Expansion Card",
 					"price": 200,
 					"description": "Upgrade one of your expansion cards to a storage one. If you want this to be in addition to the other ones, buy a regular card as well. This is 250GB.",
@@ -230,16 +231,17 @@
 					"purchased": false
 				},
 				"leftleft": {
-					"id": "big_storage_expansion_card_12",
+					"id": "big_storage_expansion_card_13",
 					"title": "1TB Storage Expansion Card",
 					"price": 500,
 					"description": "Upgrade your 250GB storage expansion card to a 1TB one.",
 					"dynamicMaxPurchases": "250GB Storage Expansion Card",
 					"currentPurchases": 0,
-					"purchased": false
+					"purchased": false,
+					"requires": "250GB Storage Expansion Card"
 				},
 				"left-1": {
-					"id": "expansion_card_12",
+					"id": "expansion_card_13",
 					"title": "USB Expansion Card",
 					"price": 50,
 					"description": "An additional usb A or C expansion card. (the default laptop comes with 4 of these)",
