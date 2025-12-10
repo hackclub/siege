@@ -154,10 +154,10 @@ class SyncUsersToAirtableJob < ApplicationJob
     index = {}
     begin
       # Fetch all records in batches (Norairrecord handles pagination internally on .all)
-    records = with_rate_limit_retry(operation: "fetch_all") { table.all }
       records = with_rate_limit_retry(operation: "fetch_all") { table.all }
       records.each do |rec|
-      slack_id_value = rec.fields[FIELD_IDS[:slack_id]]
+        # Airtable returns fields keyed by field ID when using Norairrecord
+        slack_id_value = rec[FIELD_IDS[:slack_id]]
         index[slack_id_value] = rec if slack_id_value.present?
       end
     rescue => e
