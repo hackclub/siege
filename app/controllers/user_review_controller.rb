@@ -147,7 +147,7 @@ class UserReviewController < ApplicationController
   end
 
   def calculate_approval_leaderboard
-    approval_counts = Hash.new(0)
+    approval_counts = {}
 
     User.where(status: "approved").find_each do |user|
       user.audit_logs.each do |log|
