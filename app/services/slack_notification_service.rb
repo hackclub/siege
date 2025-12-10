@@ -74,7 +74,7 @@ class SlackNotificationService
   def send_user_approved_notification(user)
     return unless user.slack_id.present?
 
-    message = "You've been approved to get your siege framework! Follow this link <to add link> to finalize fulfillment details"
+    message = "You've been approved to get your device from Siege! Follow this link to finalize fulfillment details: https://forms.hackclub.com/t/9y2j5ktfdrus (you must fill out this form to get your device)"
     send_direct_message(user.slack_id, message)
   rescue => e
     Rails.logger.error "Failed to send approval notification for user #{user.id}: #{e.message}"
