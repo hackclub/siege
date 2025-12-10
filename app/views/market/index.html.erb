@@ -856,6 +856,7 @@
      data-market-purchasable-physical-items-value="<%= @purchasable_physical_items.map { |p| { name: p.name, cost: p.cost, description: p.description, image_url: p.image.attached? ? rails_blob_path(p.image, only_path: false) : asset_path('meeple/meeple-red.png'), digital: p.digital } }.to_json %>"
      data-market-coin-asset-value="<%= asset_path('coin.png') %>"
      data-market-meeple-asset-value="<%= asset_path('meeple/meeple-cyan.png') %>"
+     data-market-user-fulfilled-value="<%= current_user.fulfilled? ? 'true' : 'false' %>"
      data-mercenary-image="<%= asset_path('meeple/mercenary.png') %>"
      data-time-travel-image="<%= asset_path('meeple/time-kneeple.png') %>"
      data-orange-meeple-image="<%= asset_path('meeple/meeple-orange.png') %>">

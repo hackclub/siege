@@ -70,6 +70,15 @@
 					"requires": "Framework 13",
 					"purchased": false
 				},
+				"right3": {
+					"id": "fancy_customization_option",
+					"title": "Fancy Customization Option",
+					"price": 50,
+					"description": "buys the ability to select a fancier bezel or a fancier keyboard. buy one per fancy option you want!",
+					"requires": "Framework 13",
+					"purchased": false,
+					"maxPurchases": 2
+				},
 				"up3": {
 					"id": "cpu2_12",
 					"title": "CPU Upgrade 2",
@@ -100,6 +109,24 @@
 					"price": 50,
 					"description": "Upgrade one of your expansion cards to a fancy one. If you want this to be in addition to the other ones, buy a regular card as well. This includes: audio, displayport, ethernet, hdmi, microsd, and sd.",
 					"dynamicMaxPurchases": "USB Expansion Card + 4",
+					"currentPurchases": 0,
+					"purchased": false
+				},
+				"left": {
+					"id": "storage_expansion_card_12",
+					"title": "250GB Storage Expansion Card",
+					"price": 200,
+					"description": "Upgrade one of your expansion cards to a storage one. If you want this to be in addition to the other ones, buy a regular card as well. This is 250GB.",
+					"dynamicMaxPurchases": "USB Expansion Card + 4",
+					"currentPurchases": 0,
+					"purchased": false
+				},
+				"leftleft": {
+					"id": "big_storage_expansion_card_12",
+					"title": "1TB Storage Expansion Card",
+					"price": 500,
+					"description": "Upgrade your 250GB storage expansion card to a 1TB one.",
+					"dynamicMaxPurchases": "250GB Storage Expansion Card",
 					"currentPurchases": 0,
 					"purchased": false
 				},
@@ -190,6 +217,24 @@
 					"price": 50,
 					"description": "Upgrade one of your expansion cards to a fancy one. If you want this to be in addition to the other ones, buy a regular card as well. This includes: Audio, displayport, ethernet, hdmi, microsd, and sd.",
 					"dynamicMaxPurchases": "USB Expansion Card + 4",
+					"currentPurchases": 0,
+					"purchased": false
+				},
+				"left": {
+					"id": "storage_expansion_card_12",
+					"title": "250GB Storage Expansion Card",
+					"price": 200,
+					"description": "Upgrade one of your expansion cards to a storage one. If you want this to be in addition to the other ones, buy a regular card as well. This is 250GB.",
+					"dynamicMaxPurchases": "USB Expansion Card + 4",
+					"currentPurchases": 0,
+					"purchased": false
+				},
+				"leftleft": {
+					"id": "big_storage_expansion_card_12",
+					"title": "1TB Storage Expansion Card",
+					"price": 500,
+					"description": "Upgrade your 250GB storage expansion card to a 1TB one.",
+					"dynamicMaxPurchases": "250GB Storage Expansion Card",
 					"currentPurchases": 0,
 					"purchased": false
 				},

@@ -44,7 +44,8 @@ export default class extends Controller {
     purchasableCosmetics: Array,
     purchasablePhysicalItems: Array,
     coinAsset: String,
-    meepleAsset: String
+    meepleAsset: String,
+    userFulfilled: Boolean
   }
 
   connect() {
@@ -102,6 +103,7 @@ export default class extends Controller {
       'right-2': [1.5, 2],
       'rightright1': [3, -1],
       'rightright2': [3, -2],
+			'leftleft': [-3, 0],
       'leftleft1': [-3, -1],
       'up': [0, -1.5],
       'up2': [0, -3],
@@ -638,6 +640,11 @@ export default class extends Controller {
   selectDeviceType(deviceType) {
     this.initialSelectionModalTarget.classList.remove('visible')
     
+    if (this.userFulfilledValue && this.userMainDeviceBranchId) {
+      this.showStatus('error', 'Your order has been fulfilled. You can no longer change your device.')
+      return
+    }
+
     if (deviceType === 'laptop_grant') {
       const hasUpgrades = this.hasDeviceSpecificUpgrades()
       
@@ -1115,9 +1122,12 @@ export default class extends Controller {
     
     this.techNodeModalInfoTarget.innerHTML = infoText
     
-    this.techNodeBuyButtonTarget.disabled = isLocked || isMaxed || !isAffordable
+    const isFulfilled = this.userFulfilledValue
+    this.techNodeBuyButtonTarget.disabled = isLocked || isMaxed || !isAffordable || isFulfilled
     
-    if (!isAffordable && !isLocked && !isMaxed) {
+    if (isFulfilled) {
+      this.techNodeBuyButtonTarget.textContent = 'Order Fulfilled'
+    } else if (!isAffordable && !isLocked && !isMaxed) {
       this.techNodeBuyButtonTarget.textContent = 'Not enough coins'
     } else if (isMaxed) {
       this.techNodeBuyButtonTarget.textContent = 'Maxed'
@@ -1213,6 +1223,11 @@ export default class extends Controller {
     
     if (isCurrentlySaved) {
       this.initialSelectionModalTarget.classList.remove('visible')
+      return
+    }
+
+    if (this.userFulfilledValue) {
+      this.showStatus('error', 'Your order has been fulfilled. You can no longer change your device.')
       return
     }
     

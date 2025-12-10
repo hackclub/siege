@@ -77,6 +77,12 @@ class MarketController < ApplicationController
       # Check if it's a tech tree item
       tech_tree_item = get_tech_tree_item(item_name, current_user)
       if tech_tree_item
+        # Fulfilled users cannot purchase tech tree items
+        if current_user.fulfilled?
+          render json: { success: false, error: "Your order has been fulfilled. You can no longer purchase device upgrades." }
+          return
+        end
+
         # Check purchase limits (static, dynamic, or infinite)
         purchased_count = current_user.shop_purchases.where(item_name: item_name).count
         
@@ -216,6 +222,11 @@ class MarketController < ApplicationController
   end
 
   def set_main_device
+    if current_user.fulfilled?
+      render json: { success: false, error: "Your order has been fulfilled. You can no longer change your device." }
+      return
+    end
+
     device_id = params[:device_id]
     should_refund = params[:refund] == true || params[:refund] == "true"
 

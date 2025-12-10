@@ -386,7 +386,7 @@ class AdminController < ApplicationController
     end
 
     # Get all possible statuses and ranks for filters
-    @user_statuses = %w[out working completed]
+    @user_statuses = %w[out working completed fulfilled]
     @user_ranks = %w[user viewer admin super_admin]
 
     # Note: Hackatime trust filtering is not available synchronously
