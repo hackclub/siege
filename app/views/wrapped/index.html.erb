@@ -625,7 +625,7 @@ body.wrapped-page .app-main {
   <!-- Summary Panel -->
   <div class="summary-panel" data-wrapped-target="summaryPanel" data-visible="false">
     <h2>Your Siege Wrapped</h2>
-    <p class="summary-subtitle">A chronicle of <%= current_user.name %>'s journey through the siege</p>
+    <p class="summary-subtitle">A chronicle of <%= current_user.display_name || current_user.name %>'s journey through the siege</p>
     <div class="summary-divider"></div>
     <div class="summary-grid" data-wrapped-target="summaryGrid"></div>
     <div class="summary-actions">
