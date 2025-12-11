@@ -218,22 +218,29 @@ class WrappedController < ApplicationController
     shop_spent = current_user.shop_purchases.sum(:coins_spent)
     personal_bets_spent = current_user.personal_bets.sum(:coin_amount).to_i
     global_bets_spent = current_user.global_bets.sum(:coin_amount).to_i
-    raffle_spent = current_user.raffle_tickets.where(granted_by_admin: false).sum(:coins_spent)
+    raffle_spent = raffle_tickets_spent(current_user)
     
     current_balance + shop_spent + personal_bets_spent + global_bets_spent + raffle_spent
   end
 
+  def raffle_tickets_spent(user)
+    return 0 unless defined?(RaffleTicket) && ActiveRecord::Base.connection.table_exists?(:raffle_tickets)
+    user.raffle_tickets.where(granted_by_admin: false).sum(:coins_spent)
+  rescue
+    0
+  end
+
   def coins_rank_among_working
     my_coins = total_coins_earned
-    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_v5", expires_in: 30.minutes) do
+    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_v6", expires_in: 30.minutes) do
       User.where(status: "working")
-          .includes(:shop_purchases, :personal_bets, :global_bets, :raffle_tickets)
+          .includes(:shop_purchases, :personal_bets, :global_bets)
           .to_h do |user|
         total = user.coins.to_i +
                 user.shop_purchases.sum(:coins_spent) +
                 user.personal_bets.sum(:coin_amount).to_i +
                 user.global_bets.sum(:coin_amount).to_i +
-                user.raffle_tickets.where(granted_by_admin: false).sum(:coins_spent)
+                raffle_tickets_spent(user)
         [user.id, total]
       end
     end
