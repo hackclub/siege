@@ -48,7 +48,7 @@ export default class extends Controller {
         total_projects: 0,
         total_hours: 0,
         hours_rank: 1,
-        total_working_users: 1,
+        total_peer_users: 1,
         total_coins_earned: 0,
         coins_rank: 1,
         meeple_color: "blue",
@@ -218,8 +218,8 @@ export default class extends Controller {
       msg += `<br><br>jeez that's a lot of time! `;
     }
 
-    if (stats.hours_rank && stats.total_working_users) {
-      msg += `You're ranked <span class="stat-number" data-count="hours_rank">#${stats.hours_rank}</span> out of <span class="stat-number">${stats.total_working_users}</span> builders for time spent!`;
+    if (stats.hours_rank && stats.total_peer_users) {
+      msg += `You're ranked <span class="stat-number" data-count="hours_rank">#${stats.hours_rank}</span> out of <span class="stat-number">${stats.total_peer_users}</span> builders for time spent!`;
     }
 
     return msg;
@@ -281,13 +281,13 @@ export default class extends Controller {
   buildTotalCoinsMessage(stats) {
     let msg = `All those coins really added up! You earned a total of <span class="stat-number" data-count="total_coins">${stats.total_coins_earned}</span> coins over the course of the siege. `;
 
-    if (stats.coins_rank && stats.total_working_users) {
+    if (stats.coins_rank && stats.total_peer_users) {
       if (stats.coins_rank <= 10) {
-        msg += `<br><br>That puts you at rank <span class="stat-highlight">#${stats.coins_rank}</span> out of ${stats.total_working_users}! You're one of the top earners!`;
+        msg += `<br><br>That puts you at rank <span class="stat-highlight">#${stats.coins_rank}</span> out of ${stats.total_peer_users}! You're one of the top earners!`;
       } else if (stats.coins_rank <= 50) {
-        msg += `<br><br>That puts you at rank <span class="stat-number">#${stats.coins_rank}</span> out of ${stats.total_working_users}! Well done!`;
+        msg += `<br><br>That puts you at rank <span class="stat-number">#${stats.coins_rank}</span> out of ${stats.total_peer_users}! Well done!`;
       } else {
-        msg += `<br><br>You're ranked <span class="stat-number">#${stats.coins_rank}</span> out of ${stats.total_working_users} for total value earned!`;
+        msg += `<br><br>You're ranked <span class="stat-number">#${stats.coins_rank}</span> out of ${stats.total_peer_users} for total value earned!`;
       }
     }
 
@@ -314,13 +314,21 @@ export default class extends Controller {
     const s = stats.coding_streak;
     let msg = `Your longest coding streak was <span class="stat-number">${s.days}</span> days in a row! `;
 
-    if (s.days >= 30) {
+    if (s.days > 30) {
       msg += `<br><br>More than a month of coding?! You're an absolute machine!`;
-    } else if (s.days >= 21) {
+    } else if (s.days === 30) {
+      msg += `<br><br>A whole month of coding?! You're an absolute machine!`;
+    } else if (s.days > 21) {
+      msg += `<br><br>More than three weeks straight! That's legendary dedication!`;
+    } else if (s.days === 21) {
       msg += `<br><br>Three weeks straight! That's legendary dedication!`;
-    } else if (s.days >= 14) {
+    } else if (s.days > 14) {
+      msg += `<br><br>More than two weeks of consistent coding! You're unstoppable!`;
+    } else if (s.days === 14) {
       msg += `<br><br>Two weeks of consistent coding! You're unstoppable!`;
-    } else if (s.days >= 7) {
+    } else if (s.days > 7) {
+      msg += `<br><br>More than a week of consistent coding! That's dedication!`;
+    } else if (s.days === 7) {
       msg += `<br><br>A whole week of consistent coding! That's dedication!`;
     }
 
@@ -640,15 +648,14 @@ export default class extends Controller {
     cards.push({
       title: "The Journey",
       value: `${stats.total_projects} project${stats.total_projects !== 1 ? 's' : ''} built over ${stats.total_hours} hours`,
-      detail: `Ranked #${stats.hours_rank} of ${stats.total_working_users} builders`,
+      detail: `Ranked #${stats.hours_rank} of ${stats.total_peer_users} builders`,
       featured: true,
     });
 
-    // Total Coins
     cards.push({
       title: "Treasury",
       value: `${stats.total_coins_earned} coins`,
-      detail: `Rank #${stats.coins_rank} of ${stats.total_working_users}`,
+      detail: `Rank #${stats.coins_rank} of ${stats.total_peer_users}`,
     });
 
     // Streak
@@ -738,31 +745,40 @@ export default class extends Controller {
     button.textContent = "Capturing...";
 
     try {
-      // Hide the action buttons temporarily for the screenshot
       const actionsDiv = this.summaryPanelTarget.querySelector('.summary-actions');
       actionsDiv.style.display = 'none';
 
-      // Store original styles and temporarily fix positioning for html2canvas
       const panel = this.summaryPanelTarget;
+      
+      // Scroll to top before capturing
+      panel.scrollTop = 0;
+      
       const originalStyles = {
         position: panel.style.position,
         top: panel.style.top,
         left: panel.style.left,
         transform: panel.style.transform,
+        maxHeight: panel.style.maxHeight,
+        overflow: panel.style.overflow,
+        height: panel.style.height,
       };
       
-      // Remove transform positioning which causes html2canvas issues
+      // Remove constraints so full content is captured
       panel.style.position = 'relative';
       panel.style.top = 'auto';
       panel.style.left = 'auto';
       panel.style.transform = 'none';
+      panel.style.maxHeight = 'none';
+      panel.style.overflow = 'visible';
+      panel.style.height = 'auto';
 
-      // Use html2canvas to capture the summary panel
       const canvas = await html2canvas(panel, {
         backgroundColor: '#f5f0e6',
         scale: 2,
         logging: false,
         useCORS: true,
+        scrollY: -window.scrollY,
+        windowHeight: panel.scrollHeight,
       });
 
       // Restore original styles
@@ -770,14 +786,14 @@ export default class extends Controller {
       panel.style.top = originalStyles.top;
       panel.style.left = originalStyles.left;
       panel.style.transform = originalStyles.transform;
+      panel.style.maxHeight = originalStyles.maxHeight;
+      panel.style.overflow = originalStyles.overflow;
+      panel.style.height = originalStyles.height;
 
-      // Restore the action buttons
       actionsDiv.style.display = 'flex';
 
-      // Convert canvas to blob
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 
-      // Copy to clipboard using the Clipboard API
       await navigator.clipboard.write([
         new ClipboardItem({ 'image/png': blob })
       ]);
@@ -786,7 +802,6 @@ export default class extends Controller {
     } catch (error) {
       console.error("Error copying as image:", error);
       
-      // Restore the action buttons in case of error
       const actionsDiv = this.summaryPanelTarget.querySelector('.summary-actions');
       if (actionsDiv) actionsDiv.style.display = 'flex';
       
@@ -824,9 +839,9 @@ export default class extends Controller {
       "",
       `      Projects Built ............ ${stats.total_projects}`,
       `      Hours Coded ............... ${stats.total_hours}h`,
-      `      Hours Rank ................ #${stats.hours_rank} of ${stats.total_working_users}`,
+      `      Hours Rank ................ #${stats.hours_rank} of ${stats.total_peer_users}`,
       `      Total Coins ............... ${stats.total_coins_earned}`,
-      `      Coins Rank ................ #${stats.coins_rank} of ${stats.total_working_users}`,
+      `      Coins Rank ................ #${stats.coins_rank} of ${stats.total_peer_users}`,
       "",
     ];
 

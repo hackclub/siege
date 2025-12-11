@@ -63,7 +63,7 @@ class WrappedController < ApplicationController
       total_projects: 0,
       total_hours: 0,
       hours_rank: 1,
-      total_working_users: 1,
+      total_peer_users: 1,
       most_loved_project: nil,
       most_time_invested_project: nil,
       highest_earning_project: nil,
@@ -81,20 +81,21 @@ class WrappedController < ApplicationController
 
   def compute_all_stats
     @user_projects = current_user.projects.to_a
-    @working_users_count = Rails.cache.fetch("wrapped_working_users_count", expires_in: 30.minutes) do
-      User.where(status: "working").count
+    @user_status = current_user.status
+    @peer_users_count = Rails.cache.fetch("wrapped_#{@user_status}_users_count", expires_in: 30.minutes) do
+      User.where(status: @user_status).count
     end
 
     {
       total_projects: @user_projects.count,
       total_hours: total_hours_worked,
-      hours_rank: hours_rank_among_working,
-      total_working_users: @working_users_count,
+      hours_rank: hours_rank_among_peers,
+      total_peer_users: @peer_users_count,
       most_loved_project: most_loved_project_stats,
       most_time_invested_project: most_time_invested_stats,
       highest_earning_project: highest_earning_stats,
       total_coins_earned: total_coins_earned,
-      coins_rank: coins_rank_among_working,
+      coins_rank: coins_rank_among_peers,
       voting_participation: voting_participation_stats,
       coding_streak: longest_coding_streak,
       favorite_day: favorite_coding_day,
@@ -124,11 +125,11 @@ class WrappedController < ApplicationController
     (total_seconds / 3600.0).round(1)
   end
 
-  def hours_rank_among_working
+  def hours_rank_among_peers
     my_coins = @user_projects.sum { |p| p.coin_value.to_i }
-    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals", expires_in: 30.minutes) do
+    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_#{@user_status}", expires_in: 30.minutes) do
       User.joins(:projects)
-          .where(status: "working")
+          .where(status: @user_status)
           .group("users.id")
           .sum("COALESCE(projects.coin_value, 0)")
     end
@@ -231,10 +232,10 @@ class WrappedController < ApplicationController
     0
   end
 
-  def coins_rank_among_working
+  def coins_rank_among_peers
     my_coins = total_coins_earned
-    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_v6", expires_in: 30.minutes) do
-      User.where(status: "working")
+    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_v7_#{@user_status}", expires_in: 30.minutes) do
+      User.where(status: @user_status)
           .includes(:shop_purchases, :personal_bets, :global_bets)
           .to_h do |user|
         total = user.coins.to_i +
@@ -336,7 +337,8 @@ class WrappedController < ApplicationController
   end
 
   def calculate_project_percentile(value, metric)
-    cache_key = "wrapped_percentile_#{metric}_#{Date.current}"
+    cache_key = "wrapped_percentile_#{metric}_v2_#{Date.current}"
+    valid_statuses = %w[submitted pending_voting waiting_for_review finished]
     all_values = Rails.cache.fetch(cache_key, expires_in: 1.hour) do
       case metric
       when :multiplier
@@ -353,9 +355,9 @@ class WrappedController < ApplicationController
           vote_mult * (reviewer_mult || 2.0)
         end
       when :hours
-        Project.where("coin_value > 0").pluck(:coin_value).map { |c| c.to_f / 10 }
+        Project.where(status: valid_statuses).where("coin_value > 0").pluck(:coin_value).map { |c| c.to_f / 10 }
       when :coins
-        Project.where("coin_value > 0").pluck(:coin_value).map(&:to_f)
+        Project.where(status: valid_statuses).where("coin_value > 0").pluck(:coin_value).map(&:to_f)
       else
         []
       end
