@@ -145,6 +145,7 @@ Rails.application.routes.draw do
   post "/admin/users/bulk_set_out", to: "admin#bulk_set_out", as: :admin_bulk_set_out
   post "/admin/users/:id/add_cosmetic", to: "admin#add_cosmetic", as: :admin_add_cosmetic
   delete "/admin/users/:id/remove_cosmetic", to: "admin#remove_cosmetic", as: :admin_remove_cosmetic
+  post "/admin/users/:id/toggle_gem", to: "admin#toggle_gem", as: :admin_toggle_gem
   post "/admin/users/:id/set_banned", to: "admin#set_banned", as: :admin_set_banned
   post "/admin/users/:id/set_approved", to: "admin#set_approved", as: :admin_set_approved
   post "/admin/users/:id/quick_approve_and_notify", to: "admin#quick_approve_and_notify", as: :admin_quick_approve_and_notify
@@ -247,6 +248,11 @@ Rails.application.routes.draw do
   post "/catacombs/purchase_raffle_ticket", to: "catacombs#purchase_raffle_ticket"
   post "/catacombs/log_runes", to: "catacombs#log_runes"
   get "/identity_verification_callback", to: "sessions#identity_verification_callback"
+
+  # Wrapped (Siege retrospective)
+  get "/wrapped", to: "wrapped#index", as: :wrapped
+  get "/wrapped/stats", to: "wrapped#stats", as: :wrapped_stats
+  post "/wrapped/claim_amethyst", to: "wrapped#claim_amethyst", as: :wrapped_claim_amethyst
 
   # Watch party routes
   get "/watch", to: "watch_parties#index", as: :watch_parties

@@ -1,0 +1,670 @@
+<% content_for :title, "Siege Wrapped" %>
+<% content_for :body_class, "wrapped-page" %>
+
+<% content_for :head do %>
+<style>
+/* Reset and base styles */
+body.wrapped-page {
+  margin: 0;
+  padding: 0;
+  font-family: "IM Fell English", serif;
+  overflow: hidden;
+}
+
+body.wrapped-page .app-main {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Great Hall Container */
+.wrapped-hall {
+  position: fixed;
+  top: 0;
+  left: calc(13rem + 2rem + 0.5rem);
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .wrapped-hall {
+    left: calc(13rem + 2.5rem + 1rem);
+  }
+}
+
+/* Background Layers */
+.background-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.background-layer.castle {
+  background-image: url('<%= asset_path('great_hall.webp') %>');
+  z-index: 1;
+}
+
+.background-layer.user-meeple {
+  z-index: 2;
+  background: transparent;
+  pointer-events: none;
+}
+
+.background-layer.throne {
+  background-image: url('<%= asset_path('great_hall_throne.webp') %>');
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* User Meeple on Throne */
+.user-meeple-container {
+  position: absolute;
+  left: 17%;
+  top: 43%;
+  width: min(475px, 25vw);
+  height: min(475px, 25vw);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.user-meeple-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Presenting Meeple with Animations */
+.presenting-meeple {
+  position: absolute;
+  width: min(425px, 22vw);
+  height: min(425px, 22vw);
+  z-index: 4;
+  pointer-events: none;
+  transition: transform 0.1s ease-out;
+  left: 110%;
+  top: 70%;
+  transform: translate(-50%, -50%);
+}
+
+.presenting-meeple img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Animation states */
+.presenting-meeple[data-state="entering"] {
+  animation: 
+    walkInMove 2s ease-out forwards,
+    waddleIn 2s linear forwards;
+}
+
+.presenting-meeple[data-state="exiting"] {
+  animation: 
+    walkOutMove 1s ease-in forwards,
+    waddleOut 1s linear forwards;
+}
+
+.presenting-meeple[data-state="speaking"] {
+  left: 60%;
+  top: 70%;
+  transform: translate(-50%, -50%);
+}
+
+.presenting-meeple[data-state="idle"] {
+  left: 110%;
+  top: 70%;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes walkInMove {
+  0% { left: 110%; top: 70%; }
+  100% { left: 60%; top: 70%; }
+}
+
+@keyframes waddleIn {
+  0% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  5% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  10% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  15% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  20% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  25% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  30% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  35% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  40% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  45% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  50% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  55% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  60% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  65% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  70% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  75% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  80% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  85% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  90% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  95% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  100% { transform: translate(-50%, -50%) rotate(0); }
+}
+
+@keyframes walkOutMove {
+  0% { left: 60%; top: 70%; }
+  100% { left: 110%; top: 70%; }
+}
+
+@keyframes waddleOut {
+  0% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  10% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  20% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  30% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  40% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  50% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  60% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  70% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  80% { transform: translate(-50%, -50%) rotate(0.3rad); }
+  90% { transform: translate(-50%, -50%) rotate(-0.3rad); }
+  100% { transform: translate(-50%, -50%) rotate(0); }
+}
+
+/* Dialogue Box */
+.dialogue-box {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 600px;
+  max-width: 90%;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #402b20;
+  border-radius: 0;
+  padding: 2rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.dialogue-box[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dialogue-text {
+  color: #402b20;
+  font-size: 22px;
+  line-height: 34px;
+  margin: 0 0 1.5rem 0;
+  text-align: center;
+}
+
+.stat-highlight {
+  font-weight: bold;
+  color: #8b4513;
+  font-size: 1.1em;
+}
+
+.stat-number {
+  font-family: "IM Fell English", serif;
+  font-weight: bold;
+  color: #8b4513;
+  font-size: 1.2em;
+}
+
+.dialogue-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+}
+
+/* Buttons */
+.btn {
+  background: #402b20;
+  color: white;
+  border: 2px solid transparent;
+  padding: 0.7rem 1.5rem;
+  font-family: "IM Fell English", serif;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 0;
+  transition: all 0.2s;
+}
+
+.btn:hover:not(:disabled) {
+  background: #5a3a2a;
+  border-color: #8b4513;
+}
+
+.btn:disabled {
+  background: #666666;
+  color: #999999;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #5a3a2a;
+  border-color: #8b4513;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #6b4a3a;
+}
+
+.btn-secondary {
+  background: #6b5b4f;
+}
+
+/* Summary Panel */
+.summary-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(900px, 90vw);
+  max-height: min(700px, 85vh);
+  background: linear-gradient(180deg, #f5f0e6 0%, #e8e0d0 100%);
+  border: 4px solid #402b20;
+  box-shadow: 
+    0 0 0 2px #8b7355,
+    0 0 0 6px #402b20,
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    inset 0 2px 4px rgba(255, 255, 255, 0.5);
+  padding: 2rem;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  overflow-y: auto;
+}
+
+.summary-panel[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.summary-panel h2 {
+  color: #402b20;
+  font-size: 36px;
+  text-align: center;
+  margin: 0 0 0.5rem 0;
+  font-weight: bold;
+  text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.5);
+  letter-spacing: 2px;
+}
+
+.summary-panel h2::before,
+.summary-panel h2::after {
+  content: "~";
+  margin: 0 0.75rem;
+  color: #8b7355;
+}
+
+.summary-subtitle {
+  text-align: center;
+  color: #6b5b4f;
+  font-size: 14px;
+  margin-bottom: 1.5rem;
+  font-style: italic;
+}
+
+.summary-divider {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #8b7355, transparent);
+  margin: 0 2rem 1.5rem 2rem;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+
+.summary-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 240, 230, 0.9) 100%);
+  border: 2px solid #8b7355;
+  padding: 1.25rem;
+  position: relative;
+  box-shadow: 
+    2px 2px 0 #402b20,
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 
+    4px 4px 0 #402b20,
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.summary-card::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border: 1px solid rgba(139, 115, 85, 0.3);
+  pointer-events: none;
+}
+
+.summary-card h3 {
+  color: #6b5b4f;
+  font-size: 13px;
+  margin: 0 0 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: normal;
+}
+
+.summary-card .stat-value {
+  font-size: 26px;
+  font-weight: bold;
+  color: #402b20;
+  font-family: "IM Fell English", serif;
+  line-height: 1.2;
+}
+
+.summary-card .stat-detail {
+  font-size: 13px;
+  color: #8b7355;
+  margin-top: 0.5rem;
+  border-top: 1px solid rgba(139, 115, 85, 0.2);
+  padding-top: 0.5rem;
+}
+
+.summary-card.featured {
+  grid-column: span 2;
+  background: linear-gradient(135deg, #402b20 0%, #5a3a2a 100%);
+  border-color: #8b7355;
+}
+
+.summary-card.featured h3 {
+  color: #c4b4a0;
+}
+
+.summary-card.featured .stat-value {
+  color: #f5f0e6;
+  font-size: 32px;
+}
+
+.summary-card.featured .stat-detail {
+  color: #a89880;
+  border-top-color: rgba(200, 180, 160, 0.3);
+}
+
+.summary-card.featured::before {
+  border-color: rgba(200, 180, 160, 0.2);
+}
+
+.summary-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid rgba(64, 43, 32, 0.15);
+}
+
+/* Copy Text Panel */
+.copy-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(700px, 90vw);
+  max-height: min(600px, 85vh);
+  background: rgba(255, 255, 255, 0.97);
+  border: 3px solid #402b20;
+  padding: 2rem;
+  z-index: 15;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.copy-panel[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.copy-panel h3 {
+  color: #402b20;
+  font-size: 24px;
+  text-align: center;
+  margin: 0 0 1rem 0;
+}
+
+.copy-textarea {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: 350px;
+  margin: 0 auto;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 1rem;
+  border: 2px solid #402b20;
+  background: #f5f0e6;
+  color: #402b20;
+  resize: none;
+  box-sizing: border-box;
+}
+
+.copy-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 1rem;
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #402b20;
+  color: white;
+  padding: 1rem 2rem;
+  border-radius: 0;
+  border: 2px solid #8b4513;
+  font-family: "IM Fell English", serif;
+  font-size: 16px;
+  z-index: 100;
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* Progress indicator */
+.progress-dots {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+}
+
+.progress-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d4c4b0;
+  transition: all 0.3s ease;
+}
+
+.progress-dot.clickable {
+  cursor: pointer;
+}
+
+.progress-dot.clickable:hover {
+  transform: scale(1.1);
+  background: #c4b4a0;
+}
+
+.progress-dot.active {
+  background: #402b20;
+  transform: scale(1.2);
+}
+
+.progress-dot.visited {
+  background: #8b7355;
+}
+
+.progress-dot.visited.clickable:hover {
+  background: #6b5345;
+}
+
+/* Skip to Summary Button */
+.skip-to-summary {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  z-index: 10;
+  background: rgba(64, 43, 32, 0.8);
+  color: white;
+  border: 2px solid #402b20;
+  padding: 0.6rem 1.2rem;
+  font-family: "IM Fell English", serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.skip-to-summary:hover {
+  background: #5a3a2a;
+  border-color: #8b4513;
+}
+
+/* Amethyst display in dialogue */
+.amethyst-reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.amethyst-reward img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  animation: gemGlow 2s ease-in-out infinite;
+}
+
+@keyframes gemGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(148, 0, 211, 0.5));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 20px rgba(148, 0, 211, 0.8));
+    transform: scale(1.05);
+  }
+}
+</style>
+<% end %>
+
+<div class="wrapped-hall" data-controller="wrapped" 
+     data-wrapped-stats-value='<%= @stats.to_json.gsub("'", "&#39;") %>'
+     data-wrapped-cosmetics-value='<%= @presenter_cosmetics.to_json.gsub("'", "&#39;") %>'
+     data-wrapped-csrf-value="<%= form_authenticity_token %>"
+     data-wrapped-has-amethyst-value="<%= @has_amethyst %>"
+     data-wrapped-amethyst-image-value="<%= asset_path('amethyst.webp') %>">
+  
+  <!-- Background layers -->
+  <div class="background-layer castle"></div>
+  <div class="background-layer user-meeple">
+    <div class="user-meeple-container">
+      <% user_data = user_meeple_data(current_user) %>
+      <img src="<%= asset_path("meeple/meeple-#{user_data[:color]}.png") %>" 
+           alt="Your meeple" 
+           class="meeple-base">
+      <% render_order = ['back', 'hat', 'eyes', 'front', 'neck', 'feet', 'cloak', 'face', 'left', 'right'] %>
+      <% render_order.each do |cosmetic_type| %>
+        <% if user_data[:equipped_cosmetics][cosmetic_type] %>
+          <% user_data[:equipped_cosmetics][cosmetic_type].each do |meeple_cosmetic| %>
+            <% if meeple_cosmetic.cosmetic.image.attached? %>
+              <%= image_tag meeple_cosmetic.cosmetic.image, 
+                   alt: meeple_cosmetic.cosmetic.name, 
+                   style: "position: absolute; top: 0; left: 0; width: 100%; height: 100%;" %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+  <div class="background-layer throne"></div>
+
+  <!-- Presenting Meeple -->
+  <div class="presenting-meeple" data-wrapped-target="presentingMeeple" data-state="idle">
+    <img data-wrapped-target="meepleImage" src="" alt="Presenter meeple">
+    <div data-wrapped-target="cosmeticsContainer"></div>
+  </div>
+
+  <!-- Dialogue Box -->
+  <div class="dialogue-box" data-wrapped-target="dialogueBox" data-visible="false">
+    <p class="dialogue-text" data-wrapped-target="dialogueText"></p>
+    <div class="dialogue-buttons" data-wrapped-target="dialogueButtons"></div>
+  </div>
+
+  <!-- Summary Panel -->
+  <div class="summary-panel" data-wrapped-target="summaryPanel" data-visible="false">
+    <h2>Your Siege Wrapped</h2>
+    <p class="summary-subtitle">A chronicle of <%= current_user.name %>'s journey through the siege</p>
+    <div class="summary-divider"></div>
+    <div class="summary-grid" data-wrapped-target="summaryGrid"></div>
+    <div class="summary-actions">
+      <button class="btn btn-secondary" data-action="click->wrapped#closeSummary">Back</button>
+      <button class="btn" data-action="click->wrapped#copyAsImage">Copy as Image</button>
+      <button class="btn btn-primary" data-action="click->wrapped#showCopyPanel">Copy as Text</button>
+    </div>
+  </div>
+
+  <!-- Copy Panel -->
+  <div class="copy-panel" data-wrapped-target="copyPanel" data-visible="false">
+    <h3>Copy Your Wrapped</h3>
+    <textarea class="copy-textarea" data-wrapped-target="copyTextarea" readonly></textarea>
+    <div class="copy-actions">
+      <button class="btn btn-secondary" data-action="click->wrapped#closeCopyPanel">Back</button>
+      <button class="btn btn-primary" data-action="click->wrapped#copyToClipboard">
+        Copy to Clipboard
+      </button>
+    </div>
+  </div>
+
+  <!-- Progress Dots -->
+  <div class="progress-dots" data-wrapped-target="progressDots"></div>
+
+  <!-- Skip to Summary Button (only shown if user has amethyst) -->
+  <% if @has_amethyst %>
+    <button class="skip-to-summary" data-wrapped-target="skipButton" data-action="click->wrapped#skipToSummary">
+      Skip to Summary →
+    </button>
+  <% end %>
+
+  <!-- Toast -->
+  <div class="toast" data-wrapped-target="toast"></div>
+</div>
+
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<script>
+// Pre-load data for the Stimulus controller
+window.wrappedStats = <%= @stats.to_json.html_safe %>;
+window.presenterCosmetics = <%= @presenter_cosmetics.to_json.html_safe %>;
+window.meepleAssets = <%= @meeple_assets.to_json.html_safe %>;
+</script>

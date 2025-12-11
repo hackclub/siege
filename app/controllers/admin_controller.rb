@@ -2568,6 +2568,40 @@ class AdminController < ApplicationController
   rescue ActiveRecord::RecordNotFound
     render json: { success: false, error: "Project not found" }
   end
+
+  def toggle_gem
+    return unless find_user_safely
+    
+    gem_type = params[:gem_type]
+    enabled = params[:enabled] == true || params[:enabled] == "true"
+    
+    valid_gems = %w[ruby emerald amethyst]
+    unless valid_gems.include?(gem_type)
+      render json: { success: false, error: "Invalid gem type" }
+      return
+    end
+    
+    attribute = "#{gem_type}_unlocked"
+    @user.update!(attribute => enabled)
+    
+    action = enabled ? "unlocked" : "locked"
+    @user.add_audit_log(
+      action: "Gem #{action} by admin",
+      actor: current_user,
+      details: {
+        "gem_type" => gem_type,
+        "new_status" => enabled
+      }
+    )
+    
+    render json: { 
+      success: true, 
+      message: "Successfully #{action} #{gem_type} for #{@user.name}"
+    }
+  rescue => e
+    Rails.logger.error "Error toggling gem: #{e.message}"
+    render json: { success: false, error: "Failed to toggle gem" }
+  end
    
   private
 

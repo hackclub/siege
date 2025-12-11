@@ -560,6 +560,35 @@
       </div>
     </div>
 
+    <!-- Gems Management -->
+    <div style="margin-bottom: 2rem; padding: 1rem; background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(64, 43, 32, 0.1); border-radius: 8px;">
+      <h3 style="font-size: 1rem; font-weight: 600; color: #402b20; margin-bottom: 0.75rem;">Gem Collection</h3>
+      <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+        <% [
+          { name: 'ruby', color: '#dc2626', icon: '💎' },
+          { name: 'emerald', color: '#059669', icon: '💚' },
+          { name: 'amethyst', color: '#7c3aed', icon: '💜' }
+        ].each do |gem| %>
+          <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; background: <%= @user.send("#{gem[:name]}_unlocked") ? 'rgba(5, 150, 105, 0.1)' : 'rgba(0, 0, 0, 0.02)' %>; border: 1px solid <%= @user.send("#{gem[:name]}_unlocked") ? gem[:color] : 'rgba(64, 43, 32, 0.1)' %>; border-radius: 8px;">
+            <span style="font-size: 1.5rem;"><%= gem[:icon] %></span>
+            <div>
+              <div style="font-weight: 600; color: <%= gem[:color] %>; text-transform: capitalize;"><%= gem[:name] %></div>
+              <div style="font-size: 0.8rem; color: #6b5b4a;"><%= @user.send("#{gem[:name]}_unlocked") ? 'Unlocked' : 'Locked' %></div>
+            </div>
+            <label class="toggle-switch" style="margin-left: 0.5rem;">
+              <input type="checkbox" 
+                     <%= 'checked' if @user.send("#{gem[:name]}_unlocked") %>
+                     onchange="toggleGem('<%= gem[:name] %>', this.checked)" />
+              <span class="toggle-slider" style="<%= @user.send("#{gem[:name]}_unlocked") ? "background-color: #{gem[:color]};" : '' %>"></span>
+            </label>
+          </div>
+        <% end %>
+      </div>
+      <div style="font-size: 0.8rem; color: #6b5b4a; margin-top: 0.75rem;">
+        Gems unlock special meeple colors in the Chambers customization page.
+      </div>
+    </div>
+
     <!-- Stats -->
     <div class="profile-stats">
       <div class="stat-card">
@@ -1096,6 +1125,31 @@
 <% end %>
 
 <script>
+function toggleGem(gemType, enabled) {
+  fetch('/admin/users/<%= @user.id %>/toggle_gem', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ gem_type: gemType, enabled: enabled })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Error toggling gem: ' + (data.error || 'Unknown error'));
+      event.target.checked = !enabled;
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Error toggling gem. Please try again.');
+    event.target.checked = !enabled;
+  });
+}
+
 function adminUpdateMeepleColor(color, userId) {
   const meepleImage = document.querySelector('.meeple-image');
   const colorText = document.querySelector('.meeple-color');

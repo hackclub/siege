@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_08_000003) do
+ActiveRecord::Schema[8.0].define(version: 2025_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -57,6 +57,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_08_000003) do
     t.string "last_name"
     t.date "birthday"
     t.string "shipping_name"
+    t.string "hca_address_id"
+    t.string "source", default: "legacy"
     t.index ["user_id"], name: "index_addresses_on_user_id"
   end
 
@@ -505,6 +507,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_08_000003) do
     t.boolean "emerald_unlocked", default: false, null: false
     t.boolean "amethyst_unlocked", default: false, null: false
     t.string "current_runes", default: "", null: false
+    t.string "hca_identity_id"
+    t.string "hca_verification_status"
+    t.datetime "identity_last_synced_at"
+    t.index ["hca_identity_id"], name: "index_users_on_hca_identity_id"
     t.index ["rank"], name: "index_users_on_rank"
     t.index ["referrer_id"], name: "index_users_on_referrer_id"
     t.index ["slack_id"], name: "index_users_on_slack_id", unique: true
