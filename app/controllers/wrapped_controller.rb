@@ -84,7 +84,7 @@ class WrappedController < ApplicationController
   def compute_all_stats
     @user_projects = current_user.projects.to_a
     @peer_users_count = Rails.cache.fetch("wrapped_users_with_submissions_count", expires_in: 30.minutes) do
-      User.joins(:projects).where(projects: { status: SUBMITTED_STATUSES }).distinct.count
+      User.where(id: Project.where(status: SUBMITTED_STATUSES).select(:user_id)).count
     end
 
     {
@@ -137,9 +137,7 @@ class WrappedController < ApplicationController
   end
 
   def compute_all_user_hours
-    users_with_submissions = User.joins(:projects)
-                                  .where(projects: { status: SUBMITTED_STATUSES })
-                                  .distinct
+    users_with_submissions = User.where(id: Project.where(status: SUBMITTED_STATUSES).select(:user_id))
                                   .includes(:projects)
     
     users_with_submissions.to_h do |user|
@@ -255,9 +253,7 @@ class WrappedController < ApplicationController
   def coins_rank_among_peers
     my_coins = total_coins_earned
     user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_with_submissions", expires_in: 30.minutes) do
-      users_with_submissions = User.joins(:projects)
-                                    .where(projects: { status: SUBMITTED_STATUSES })
-                                    .distinct
+      users_with_submissions = User.where(id: Project.where(status: SUBMITTED_STATUSES).select(:user_id))
                                     .includes(:shop_purchases, :personal_bets, :global_bets)
       
       users_with_submissions.to_h do |user|
