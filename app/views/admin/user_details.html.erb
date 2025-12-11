@@ -394,6 +394,8 @@
             </div>
             <select id="status-select" onchange="updateUserStatus(<%= @user.id %>, this.value)" style="background: white; border: 1px solid #ccc; padding: 4px; border-radius: 4px;">
               <option value="working" <%= 'selected' if @user.status == 'working' %>>Working</option>
+              <option value="approved" <%= 'selected' if @user.status == 'approved' %>>Approved</option>
+              <option value="fulfilled" <%= 'selected' if @user.status == 'fulfilled' %>>Fulfilled</option>
               <option value="out" <%= 'selected' if @user.status == 'out' %>>Out</option>
               <option value="banned" <%= 'selected' if @user.status == 'banned' %>>Banned</option>
               <option value="new" <%= 'selected' if @user.status == 'new' %>>New</option>

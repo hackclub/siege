@@ -13,7 +13,7 @@ class UserReviewController < ApplicationController
       @users = @users.where("users.name ILIKE ? OR users.display_name ILIKE ? OR users.slack_id ILIKE ?", "%#{escaped_name}%", "%#{escaped_name}%", "%#{escaped_name}%")
     end
 
-    if @status_filter.present? && %w[working out banned new approved].include?(@status_filter)
+    if @status_filter.present? && %w[working out banned new approved fulfilled].include?(@status_filter)
       @users = @users.where(status: @status_filter)
     end
 

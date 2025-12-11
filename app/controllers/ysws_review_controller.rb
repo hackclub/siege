@@ -46,7 +46,7 @@ class YswsReviewController < ApplicationController
       end
 
       # Default user_status_filter when not explicitly set or when set to invalid value
-      if @user_status_filter.nil? || !%w[new working out banned all].include?(@user_status_filter)
+      if @user_status_filter.nil? || !%w[new working out banned approved fulfilled all].include?(@user_status_filter)
         @user_status_filter = "all"
       end
       

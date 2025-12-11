@@ -317,7 +317,7 @@ class User < ApplicationRecord
   end
 
   def active?
-    %w[working out].include?(status)
+    %w[working out approved fulfilled].include?(status)
   end
 
   # Safe serialization for voting - only expose minimal necessary data

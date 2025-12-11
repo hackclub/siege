@@ -298,7 +298,7 @@ class AdminController < ApplicationController
     end
 
     # Filter by status if provided
-    if @status_filter && %w[out working completed].include?(@status_filter)
+    if @status_filter && %w[out working completed approved fulfilled].include?(@status_filter)
       @users = @users.where(status: @status_filter)
     end
 
@@ -386,7 +386,7 @@ class AdminController < ApplicationController
     end
 
     # Get all possible statuses and ranks for filters
-    @user_statuses = %w[out working completed fulfilled]
+    @user_statuses = %w[out working approved fulfilled completed]
     @user_ranks = %w[user viewer admin super_admin]
 
     # Note: Hackatime trust filtering is not available synchronously

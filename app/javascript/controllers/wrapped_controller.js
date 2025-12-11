@@ -218,8 +218,9 @@ export default class extends Controller {
       msg += `<br><br>jeez that's a lot of time! `;
     }
 
-    if (stats.hours_rank && stats.total_peer_users) {
-      msg += `You're ranked <span class="stat-number" data-count="hours_rank">#${stats.hours_rank}</span> out of <span class="stat-number">${stats.total_peer_users}</span> builders for time spent!`;
+    const peerCount = stats.total_peer_users || stats.total_working_users;
+    if (stats.hours_rank && peerCount) {
+      msg += `You're ranked <span class="stat-number" data-count="hours_rank">#${stats.hours_rank}</span> out of <span class="stat-number">${peerCount}</span> siegers for time spent!`;
     }
 
     return msg;
@@ -228,10 +229,13 @@ export default class extends Controller {
   buildMostLovedMessage(stats) {
     const p = stats.most_loved_project;
     const multiplier = parseFloat(p.total_multiplier).toFixed(1);
-    const avgMultiplier = parseFloat(p.average_multiplier).toFixed(1);
     let msg = `Your most loved project was <span class="stat-highlight">${p.name}</span>. `;
     msg += `It earned a total multiplier of <span class="stat-number" data-count="total_multiplier" data-decimals="1">${multiplier}x</span>! `;
-    msg += `Your average multiplier across all projects was <span class="stat-number">${avgMultiplier}x</span>. `;
+    
+    if (p.average_multiplier && !isNaN(p.average_multiplier)) {
+      const avgMultiplier = parseFloat(p.average_multiplier).toFixed(1);
+      msg += `Your average multiplier across all projects was <span class="stat-number">${avgMultiplier}x</span>. `;
+    }
 
     if (p.percentile >= 90) {
       msg += `<br><br>That puts your best project in the <span class="stat-highlight">top ${
@@ -281,13 +285,14 @@ export default class extends Controller {
   buildTotalCoinsMessage(stats) {
     let msg = `All those coins really added up! You earned a total of <span class="stat-number" data-count="total_coins">${stats.total_coins_earned}</span> coins over the course of the siege. `;
 
-    if (stats.coins_rank && stats.total_peer_users) {
+    const peerCount = stats.total_peer_users || stats.total_working_users;
+    if (stats.coins_rank && peerCount) {
       if (stats.coins_rank <= 10) {
-        msg += `<br><br>That puts you at rank <span class="stat-highlight">#${stats.coins_rank}</span> out of ${stats.total_peer_users}! You're one of the top earners!`;
+        msg += `<br><br>That puts you at rank <span class="stat-highlight">#${stats.coins_rank}</span> out of ${peerCount}! You're one of the top earners!`;
       } else if (stats.coins_rank <= 50) {
-        msg += `<br><br>That puts you at rank <span class="stat-number">#${stats.coins_rank}</span> out of ${stats.total_peer_users}! Well done!`;
+        msg += `<br><br>That puts you at rank <span class="stat-number">#${stats.coins_rank}</span> out of ${peerCount}! Well done!`;
       } else {
-        msg += `<br><br>You're ranked <span class="stat-number">#${stats.coins_rank}</span> out of ${stats.total_peer_users} for total value earned!`;
+        msg += `<br><br>You're ranked <span class="stat-number">#${stats.coins_rank}</span> out of ${peerCount} for total value earned!`;
       }
     }
 
@@ -645,17 +650,19 @@ export default class extends Controller {
     const cards = [];
 
     // Featured: The Journey (spans 2 columns)
+    const peerCount = stats.total_peer_users || stats.total_working_users;
+    
     cards.push({
       title: "The Journey",
       value: `${stats.total_projects} project${stats.total_projects !== 1 ? 's' : ''} built over ${stats.total_hours} hours`,
-      detail: `Ranked #${stats.hours_rank} of ${stats.total_peer_users} builders`,
+      detail: `Ranked #${stats.hours_rank} of ${peerCount} siegers`,
       featured: true,
     });
 
     cards.push({
       title: "Treasury",
       value: `${stats.total_coins_earned} coins`,
-      detail: `Rank #${stats.coins_rank} of ${stats.total_peer_users}`,
+      detail: `Rank #${stats.coins_rank} of ${peerCount}`,
     });
 
     // Streak
@@ -824,6 +831,7 @@ export default class extends Controller {
 
   buildCopyText() {
     const stats = this.stats;
+    const peerCount = stats.total_peer_users || stats.total_working_users;
     const lines = [
       "+-------------------------------------------------+",
       "|                                                 |",
@@ -839,9 +847,9 @@ export default class extends Controller {
       "",
       `      Projects Built ............ ${stats.total_projects}`,
       `      Hours Coded ............... ${stats.total_hours}h`,
-      `      Hours Rank ................ #${stats.hours_rank} of ${stats.total_peer_users}`,
+      `      Hours Rank ................ #${stats.hours_rank} of ${peerCount}`,
       `      Total Coins ............... ${stats.total_coins_earned}`,
-      `      Coins Rank ................ #${stats.coins_rank} of ${stats.total_peer_users}`,
+      `      Coins Rank ................ #${stats.coins_rank} of ${peerCount}`,
       "",
     ];
 

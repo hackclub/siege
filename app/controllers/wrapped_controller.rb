@@ -126,16 +126,30 @@ class WrappedController < ApplicationController
   end
 
   def hours_rank_among_peers
-    my_coins = @user_projects.sum { |p| p.coin_value.to_i }
-    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_#{@user_status}", expires_in: 30.minutes) do
-      User.joins(:projects)
-          .where(status: @user_status)
-          .group("users.id")
-          .sum("COALESCE(projects.coin_value, 0)")
+    my_hours = total_hours_worked
+    user_hours_totals = Rails.cache.fetch("wrapped_user_hours_#{@user_status}", expires_in: 1.hour) do
+      compute_all_user_hours(@user_status)
     end
     
-    users_above = user_coin_totals.values.count { |coins| coins > my_coins }
+    users_above = user_hours_totals.values.count { |hours| hours > my_hours }
     users_above + 1
+  end
+
+  def compute_all_user_hours(status)
+    User.where(status: status).includes(:projects).to_h do |user|
+      hours = user.projects.sum do |project|
+        next 0 unless project.hackatime_projects&.any?
+        range = project.effective_time_range
+        next 0 unless range && range[0] && range[1]
+
+        projs = helpers.hackatime_projects_for_user(user, range[0], range[1])
+        project.hackatime_projects.sum do |project_name|
+          match = projs.find { |p| p["name"].to_s == project_name.to_s }
+          (match&.dig("total_seconds") || 0) / 3600.0
+        end
+      end
+      [user.id, hours.round(1)]
+    end
   end
 
   def most_loved_project_stats
