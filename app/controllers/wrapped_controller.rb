@@ -2,6 +2,8 @@ class WrappedController < ApplicationController
   before_action :require_login
   before_action :check_feature_flag
 
+  SUBMITTED_STATUSES = %w[submitted pending_voting waiting_for_review finished].freeze
+
   def index
     @stats = calculate_wrapped_stats || default_stats
     @presenter_cosmetics = presenter_cosmetics_config
@@ -81,9 +83,8 @@ class WrappedController < ApplicationController
 
   def compute_all_stats
     @user_projects = current_user.projects.to_a
-    @user_status = current_user.status
-    @peer_users_count = Rails.cache.fetch("wrapped_#{@user_status}_users_count", expires_in: 30.minutes) do
-      User.where(status: @user_status).count
+    @peer_users_count = Rails.cache.fetch("wrapped_users_with_submissions_count", expires_in: 30.minutes) do
+      User.joins(:projects).where(projects: { status: SUBMITTED_STATUSES }).distinct.count
     end
 
     {
@@ -127,16 +128,21 @@ class WrappedController < ApplicationController
 
   def hours_rank_among_peers
     my_hours = total_hours_worked
-    user_hours_totals = Rails.cache.fetch("wrapped_user_hours_#{@user_status}", expires_in: 1.hour) do
-      compute_all_user_hours(@user_status)
+    user_hours_totals = Rails.cache.fetch("wrapped_user_hours_with_submissions", expires_in: 1.hour) do
+      compute_all_user_hours
     end
     
     users_above = user_hours_totals.values.count { |hours| hours > my_hours }
     users_above + 1
   end
 
-  def compute_all_user_hours(status)
-    User.where(status: status).includes(:projects).to_h do |user|
+  def compute_all_user_hours
+    users_with_submissions = User.joins(:projects)
+                                  .where(projects: { status: SUBMITTED_STATUSES })
+                                  .distinct
+                                  .includes(:projects)
+    
+    users_with_submissions.to_h do |user|
       hours = user.projects.sum do |project|
         next 0 unless project.hackatime_projects&.any?
         range = project.effective_time_range
@@ -248,10 +254,13 @@ class WrappedController < ApplicationController
 
   def coins_rank_among_peers
     my_coins = total_coins_earned
-    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_v7_#{@user_status}", expires_in: 30.minutes) do
-      User.where(status: @user_status)
-          .includes(:shop_purchases, :personal_bets, :global_bets)
-          .to_h do |user|
+    user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_with_submissions", expires_in: 30.minutes) do
+      users_with_submissions = User.joins(:projects)
+                                    .where(projects: { status: SUBMITTED_STATUSES })
+                                    .distinct
+                                    .includes(:shop_purchases, :personal_bets, :global_bets)
+      
+      users_with_submissions.to_h do |user|
         total = user.coins.to_i +
                 user.shop_purchases.sum(:coins_spent) +
                 user.personal_bets.sum(:coin_amount).to_i +

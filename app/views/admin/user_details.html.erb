@@ -844,6 +844,20 @@
               <% else %>
                 <span class="project-link disabled">No Demo</span>
               <% end %>
+              
+              <% 
+                time_range = project.effective_time_range
+                if @user.slack_id.present? && time_range && time_range[0] && time_range[1]
+                  clean_slack_id = @user.slack_id.sub(/^T0266FRGM-/, "")
+              %>
+                <a href="#" class="project-link billy-link" 
+                   data-slack-id="<%= clean_slack_id %>" 
+                   data-date-range="<%= time_range[0] %>-<%= time_range[1] %>"
+                   target="_blank" 
+                   onclick="event.stopPropagation(); openBillyLink(this); return false;">Billy week</a>
+              <% else %>
+                <span class="project-link disabled">No Billy</span>
+              <% end %>
             </div>
           </div>
         <% end %>
@@ -1127,6 +1141,49 @@
 <% end %>
 
 <script>
+// Cache for hackatime user IDs to avoid repeated API calls
+const hackatimeUserIdCache = {};
+
+function openBillyLink(element) {
+  const slackId = element.dataset.slackId;
+  const dateRange = element.dataset.dateRange;
+  
+  // Check cache first
+  if (hackatimeUserIdCache[slackId]) {
+    const billyUrl = `https://billy.3kh0.net/?u=${hackatimeUserIdCache[slackId]}&d=${dateRange}`;
+    window.open(billyUrl, '_blank');
+    return;
+  }
+  
+  // Show loading state
+  const originalText = element.textContent;
+  element.textContent = 'Loading...';
+  element.style.opacity = '0.7';
+  
+  // Fetch hackatime user ID from API
+  fetch(`https://hackatime.hackclub.com/api/v1/users/${slackId}/stats`)
+    .then(response => response.json())
+    .then(data => {
+      element.textContent = originalText;
+      element.style.opacity = '1';
+      
+      if (data.data && data.data.user_id) {
+        const hackatimeUserId = data.data.user_id;
+        hackatimeUserIdCache[slackId] = hackatimeUserId;
+        const billyUrl = `https://billy.3kh0.net/?u=${hackatimeUserId}&d=${dateRange}`;
+        window.open(billyUrl, '_blank');
+      } else {
+        alert('Unable to fetch Hackatime user ID for this user');
+      }
+    })
+    .catch(error => {
+      console.error('Error fetching Hackatime data:', error);
+      element.textContent = originalText;
+      element.style.opacity = '1';
+      alert('Error fetching Hackatime data');
+    });
+}
+
 function toggleGem(gemType, enabled) {
   fetch('/admin/users/<%= @user.id %>/toggle_gem', {
     method: 'POST',
