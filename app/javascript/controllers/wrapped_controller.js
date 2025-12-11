@@ -228,11 +228,13 @@ export default class extends Controller {
   buildMostLovedMessage(stats) {
     const p = stats.most_loved_project;
     const multiplier = parseFloat(p.total_multiplier).toFixed(1);
+    const avgMultiplier = parseFloat(p.average_multiplier).toFixed(1);
     let msg = `Your most loved project was <span class="stat-highlight">${p.name}</span>. `;
     msg += `It earned a total multiplier of <span class="stat-number" data-count="total_multiplier" data-decimals="1">${multiplier}x</span>! `;
+    msg += `Your average multiplier across all projects was <span class="stat-number">${avgMultiplier}x</span>. `;
 
     if (p.percentile >= 90) {
-      msg += `<br><br>That puts your project in the <span class="stat-highlight">top ${
+      msg += `<br><br>That puts your best project in the <span class="stat-highlight">top ${
         100 - p.percentile
       }%</span> of all projects! Legendary!`;
     } else if (p.percentile >= 75) {

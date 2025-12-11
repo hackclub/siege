@@ -165,8 +165,9 @@ class WrappedController < ApplicationController
     return nil unless best
 
     percentile = calculate_project_percentile(best[:total_multiplier], :multiplier)
+    avg_multiplier = (projects_with_multipliers.sum { |p| p[:total_multiplier] } / projects_with_multipliers.length).round(2)
 
-    best.merge(percentile: percentile)
+    best.merge(percentile: percentile, average_multiplier: avg_multiplier)
   end
 
   def most_time_invested_stats
