@@ -398,7 +398,7 @@ class WrappedController < ApplicationController
     Rails.cache.fetch("wrapped_all_project_hours", expires_in: 24.hours) do
       projects = Project.where(status: SUBMITTED_STATUSES)
                         .where("hackatime_projects IS NOT NULL")
-                        .where("hackatime_projects != '[]'")
+                        .where("hackatime_projects::text != '[]'")
                         .includes(:user)
       
       projects.filter_map do |project|
