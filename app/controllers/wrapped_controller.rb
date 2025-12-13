@@ -420,9 +420,8 @@ class WrappedController < ApplicationController
         cosmetics: wrapped_cosmetics(["sailor-hat.png", "satchel.png"])
       },
       calendar_keeper: {
-        full_image: helpers.asset_path("meeple/time-kneeple.png"),
-        color: nil,
-        cosmetics: []
+        color: "purple",
+        cosmetics: wrapped_cosmetics(["wings.png", "sword.png"])
       }
     }
   end
