@@ -149,7 +149,7 @@ class UserReviewController < ApplicationController
   def calculate_approval_leaderboard
     approval_counts = {}
 
-    User.where(status: "approved").find_each do |user|
+    User.find_each do |user|
       user.audit_logs.each do |log|
         if log["action"]&.include?("approved") || log["action"]&.include?("quick approved")
           actor_id = log["actor_id"]
