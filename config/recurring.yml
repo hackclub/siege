@@ -50,3 +50,7 @@ production:
   storage_backup:
     command: "rake storage:backup"
     schedule: every day at 1am
+
+  sync_phone_ruby_unlock:
+    class: SyncPhoneRubyUnlockJob
+    schedule: every 6 hours

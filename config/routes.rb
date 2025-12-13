@@ -266,6 +266,9 @@ Rails.application.routes.draw do
   # Slack webhook endpoints
   post "/slack/events", to: "slack#events"
 
+  # Airtable webhook endpoints
+  post "/webhooks/airtable/phone_updated", to: "airtable_webhooks#phone_updated"
+
 
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)

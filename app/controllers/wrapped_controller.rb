@@ -377,7 +377,7 @@ class WrappedController < ApplicationController
           vote_mult * (reviewer_mult || 2.0)
         end
       when :hours
-        Project.where(status: valid_statuses).where("total_hours > 0").pluck(:total_hours).map(&:to_f)
+        compute_all_project_hours
       when :coins
         Project.where(status: valid_statuses).where("coin_value > 0").pluck(:coin_value).map(&:to_f)
       else
@@ -392,6 +392,30 @@ class WrappedController < ApplicationController
     percentile = (below_count.to_f / all_values.length * 100).round(0)
 
     percentile
+  end
+
+  def compute_all_project_hours
+    Rails.cache.fetch("wrapped_all_project_hours", expires_in: 24.hours) do
+      projects = Project.where(status: SUBMITTED_STATUSES)
+                        .where("hackatime_projects IS NOT NULL")
+                        .where("hackatime_projects != '[]'")
+                        .includes(:user)
+      
+      projects.filter_map do |project|
+        next nil unless project.hackatime_projects&.any?
+        range = project.effective_time_range
+        next nil unless range && range[0] && range[1]
+
+        projs = helpers.hackatime_projects_for_user(project.user, range[0], range[1])
+        total_seconds = project.hackatime_projects.sum do |project_name|
+          match = projs.find { |p| p["name"].to_s == project_name.to_s }
+          match&.dig("total_seconds") || 0
+        end
+        
+        hours = total_seconds / 3600.0
+        hours > 0 ? hours.round(1) : nil
+      end.compact
+    end
   end
 
   def presenter_cosmetics_config
