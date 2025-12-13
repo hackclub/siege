@@ -170,6 +170,9 @@ class WrappedController < ApplicationController
       vote_multiplier = vote_averages[project.id]&.to_f || 1.0
       reviewer_multiplier = project.reviewer_multiplier || 2.0
       total_multiplier = vote_multiplier * reviewer_multiplier
+      
+      week_number = helpers.week_number_for_date(project.created_at)
+      total_multiplier *= 0.5 if week_number.between?(1, 4)
 
       {
         id: project.id,
@@ -374,7 +377,7 @@ class WrappedController < ApplicationController
           vote_mult * (reviewer_mult || 2.0)
         end
       when :hours
-        Project.where(status: valid_statuses).where("coin_value > 0").pluck(:coin_value).map { |c| c.to_f / 10 }
+        Project.where(status: valid_statuses).where("total_hours > 0").pluck(:total_hours).map(&:to_f)
       when :coins
         Project.where(status: valid_statuses).where("coin_value > 0").pluck(:coin_value).map(&:to_f)
       else
