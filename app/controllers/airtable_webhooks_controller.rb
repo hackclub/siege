@@ -1,6 +1,7 @@
 class AirtableWebhooksController < ApplicationController
   skip_before_action :verify_authenticity_token
-  skip_before_action :require_login
+  skip_before_action :require_authentication
+  skip_before_action :redirect_new_users_to_welcome
 
   WEBHOOK_SECRET = ENV["AIRTABLE_WEBHOOK_SECRET"]
   BASE_ID = "appsTAwyYsRzZ0mCo"
