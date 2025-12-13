@@ -115,8 +115,9 @@ export default class extends Controller {
     }
 
     // Step 5: Total Coins
+    const lastPresenter = steps.length > 0 ? steps[steps.length - 1].presenter : null;
     steps.push({
-      presenter: "treasurer",
+      presenter: lastPresenter === "treasurer" ? "royal_advisor" : "treasurer",
       message: this.buildTotalCoinsMessage(stats),
       buttons: [{ text: "Continue", action: "next" }],
 
@@ -146,8 +147,9 @@ export default class extends Controller {
 
     // Step 8: Favorite Day
     if (stats.favorite_day) {
+      const prevPresenter = steps.length > 0 ? steps[steps.length - 1].presenter : null;
       steps.push({
-        presenter: "calendar_keeper",
+        presenter: prevPresenter === "calendar_keeper" ? "time_keeper" : "calendar_keeper",
         message: this.buildFavoriteDayMessage(stats),
         buttons: [{ text: "Continue", action: "next" }],
       });

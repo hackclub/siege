@@ -987,6 +987,31 @@ class AdminController < ApplicationController
     end
   end
 
+  def set_fulfilled
+    return unless find_user_safely
+
+    unless current_user.super_admin?
+      render json: { success: false, error: "Only super admins can mark users as fulfilled" }
+      return
+    end
+
+    old_status = @user.status
+    if @user.update(status: "fulfilled")
+      @user.add_audit_log(
+        action: "User marked as fulfilled by admin",
+        actor: current_user,
+        details: {
+          "previous_status" => old_status,
+          "new_status" => "fulfilled"
+        }
+      )
+
+      render json: { success: true, message: "Marked #{@user.name} as fulfilled" }
+    else
+      render json: { success: false, error: "Failed to mark user as fulfilled" }
+    end
+  end
+
   def quick_approve_and_notify
     return unless find_user_safely
 

@@ -433,6 +433,7 @@
           <select id="status-select" onchange="updateUserStatus(<%= @user.id %>, this.value)" style="background: white; border: 1px solid #ccc; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; cursor: pointer;">
             <option value="working" <%= 'selected' if @user.status == 'working' %>>Working</option>
             <option value="approved" <%= 'selected' if @user.status == 'approved' %>>Approved</option>
+            <option value="fulfilled" <%= 'selected' if @user.status == 'fulfilled' %>>Fulfilled</option>
             <option value="out" <%= 'selected' if @user.status == 'out' %>>Out</option>
             <option value="banned" <%= 'selected' if @user.status == 'banned' %>>Banned</option>
             <option value="new" <%= 'selected' if @user.status == 'new' %>>New</option>
@@ -471,6 +472,9 @@
     
     <div class="button-row">
       <button onclick="quickApproveAndNotify(<%= @user.id %>)" class="action-button btn-success">✓ Quick Approve & Notify</button>
+      <% if current_user&.super_admin? %>
+        <button onclick="markUserFulfilled(<%= @user.id %>)" class="action-button" style="background: #7c3aed; color: white;">📦 Mark as Fulfilled</button>
+      <% end %>
       <button onclick="quickBanUser(<%= @user.id %>)" class="action-button btn-danger">✗ Ban User</button>
       <% if @user.slack_id.present? %>
         <%
@@ -546,6 +550,17 @@
             <% end %>
             <% if project.demo_url.present? %>
               <a href="<%= project.demo_url %>" target="_blank" class="project-link">Demo</a>
+            <% end %>
+            <% 
+              time_range = project.effective_time_range
+              if @user.slack_id.present? && time_range && time_range[0] && time_range[1]
+                clean_slack_id = @user.slack_id.sub(/^T0266FRGM-/, "")
+            %>
+              <a href="#" class="project-link billy-link" 
+                 data-slack-id="<%= clean_slack_id %>" 
+                 data-date-range="<%= time_range[0] %>-<%= time_range[1] %>"
+                 target="_blank" 
+                 onclick="event.preventDefault(); openBillyLink(this);">Billy week</a>
             <% end %>
           </div>
           
@@ -822,6 +837,49 @@
 </div>
 
 <script>
+// Cache for hackatime user IDs to avoid repeated API calls
+const hackatimeUserIdCache = {};
+
+function openBillyLink(element) {
+  const slackId = element.dataset.slackId;
+  const dateRange = element.dataset.dateRange;
+  
+  // Check cache first
+  if (hackatimeUserIdCache[slackId]) {
+    const billyUrl = `https://billy.3kh0.net/?u=${hackatimeUserIdCache[slackId]}&d=${dateRange}`;
+    window.open(billyUrl, '_blank');
+    return;
+  }
+  
+  // Show loading state
+  const originalText = element.textContent;
+  element.textContent = 'Loading...';
+  element.style.opacity = '0.7';
+  
+  // Fetch hackatime user ID from API
+  fetch(`https://hackatime.hackclub.com/api/v1/users/${slackId}/stats`)
+    .then(response => response.json())
+    .then(data => {
+      element.textContent = originalText;
+      element.style.opacity = '1';
+      
+      if (data.data && data.data.user_id) {
+        const hackatimeUserId = data.data.user_id;
+        hackatimeUserIdCache[slackId] = hackatimeUserId;
+        const billyUrl = `https://billy.3kh0.net/?u=${hackatimeUserId}&d=${dateRange}`;
+        window.open(billyUrl, '_blank');
+      } else {
+        alert('Unable to fetch Hackatime user ID for this user');
+      }
+    })
+    .catch(error => {
+      console.error('Error fetching Hackatime data:', error);
+      element.textContent = originalText;
+      element.style.opacity = '1';
+      alert('Error fetching Hackatime data');
+    });
+}
+
 document.addEventListener('turbo:load', function() {
   initializePurchaseActions();
   loadHackatimeTrust();
@@ -1039,10 +1097,36 @@ function quickApproveAndNotify(userId) {
   });
 }
 
+function markUserFulfilled(userId) {
+  if (!confirm('Mark this user as fulfilled? This indicates their device has been shipped/fulfilled.')) return;
+  
+  fetch(`/admin/users/${userId}/set_fulfilled`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert(data.message);
+      location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Failed to mark user as fulfilled. Please try again.');
+  });
+}
+
 function updateUserStatus(userId, newStatus) {
   const statusMessages = {
     'working': 'Mark this user as working? They will be able to create and submit projects.',
     'approved': 'Mark this user as approved? This indicates they have passed fraud review.',
+    'fulfilled': 'Mark this user as fulfilled? This indicates their device has been shipped/fulfilled.',
     'out': 'Mark this user as out? They will see "your siege has failed" but can still participate.',
     'banned': 'Ban this user? They will not be able to create projects, submit projects, vote, or use the market.',
     'new': 'Mark this user as new? This means they haven\'t completed the welcome flow.'
@@ -1051,6 +1135,7 @@ function updateUserStatus(userId, newStatus) {
   const actionMap = {
     'working': 'set_active',
     'approved': 'set_approved',
+    'fulfilled': 'set_fulfilled',
     'out': 'set_out',
     'banned': 'set_banned',
     'new': 'set_active'

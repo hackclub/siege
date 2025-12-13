@@ -405,34 +405,33 @@ class WrappedController < ApplicationController
       },
       star_judge: {
         color: "yellow",
-        cosmetics: cosmetics_by_names(["Star Crown", "Gavel"])
+        cosmetics: wrapped_cosmetics(["star-crown.png", "gavel.png"])
       },
       builder: {
         color: "orange",
-        cosmetics: cosmetics_by_names(["Hard Hat", "Hammer"])
+        cosmetics: wrapped_cosmetics(["cowboy-hat.png", "hammer.png"])
       },
       treasurer: {
         color: "green",
-        cosmetics: cosmetics_by_names(["Coin Crown", "Money Bag"])
+        cosmetics: wrapped_cosmetics(["noble-crown.png", "money-bag.png"])
       },
       scribe: {
         color: "cyan",
-        cosmetics: cosmetics_by_names(["Quill Hat", "Scroll"])
+        cosmetics: wrapped_cosmetics(["sailor-hat.png", "satchel.png"])
       },
       calendar_keeper: {
-        color: "red",
-        cosmetics: cosmetics_by_names(["Calendar Hat"])
+        full_image: helpers.asset_path("meeple/time-kneeple.png"),
+        color: nil,
+        cosmetics: []
       }
     }
   end
 
-  def cosmetics_by_names(names)
-    Cosmetic.where(name: names).map do |c|
+  def wrapped_cosmetics(filenames)
+    filenames.map do |filename|
       {
-        id: c.id,
-        name: c.name,
-        type: c.type,
-        image_url: c.image.attached? ? url_for(c.image) : nil
+        name: filename.gsub("-", " ").gsub(".png", "").titleize,
+        image_url: helpers.asset_path("wrapped/#{filename}")
       }
     end
   end

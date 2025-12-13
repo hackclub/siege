@@ -148,6 +148,7 @@ Rails.application.routes.draw do
   post "/admin/users/:id/toggle_gem", to: "admin#toggle_gem", as: :admin_toggle_gem
   post "/admin/users/:id/set_banned", to: "admin#set_banned", as: :admin_set_banned
   post "/admin/users/:id/set_approved", to: "admin#set_approved", as: :admin_set_approved
+  post "/admin/users/:id/set_fulfilled", to: "admin#set_fulfilled", as: :admin_set_fulfilled
   post "/admin/users/:id/quick_approve_and_notify", to: "admin#quick_approve_and_notify", as: :admin_quick_approve_and_notify
   post "/admin/users/:id/toggle_fraud_team", to: "admin#toggle_fraud_team", as: :admin_toggle_fraud_team
   delete "/admin/users/:id/delete", to: "admin#destroy_user", as: :admin_destroy_user
