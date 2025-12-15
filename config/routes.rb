@@ -41,7 +41,7 @@ Rails.application.routes.draw do
   get "/keep", to: "home#index", as: :keep
   get "/keep/stats", to: "home#stats", as: :keep_stats
   get "/great-hall", to: "great_hall#index", as: :great_hall
-  get "/map", to: "map#index", as: :map
+  get "/map", to: redirect("/wrapped")
   get "/great-hall/thanks", to: "great_hall#thanks", as: :great_hall_thanks
   get "/great-hall/reset-ballot", to: "great_hall#reset_ballot", as: :great_hall_reset_ballot
   post "/great-hall/dismiss-trick-or-treater", to: "great_hall#dismiss_trick_or_treater", as: :great_hall_dismiss_trick_or_treater
