@@ -267,9 +267,10 @@ class SyncUsersToAirtableJob < ApplicationJob
 
     # Check if user has upgraded to Framework 13 or 16
     if user.main_device == "framework_12"
-      if user.shop_purchases.exists?(item_name: "framework_16_upgrade_12")
+      # Check by ID and title for legacy compatibility
+      if user_has_purchase?(user, "framework_16_upgrade_12")
         return "Framework 16"
-      elsif user.shop_purchases.exists?(item_name: "framework_13_upgrade")
+      elsif user_has_purchase?(user, "framework_13_upgrade")
         return "Framework 13"
       end
     end
@@ -306,19 +307,28 @@ class SyncUsersToAirtableJob < ApplicationJob
       return nil
     end
 
-    purchased_items = user.shop_purchases
+    # Count purchases by item_name
+    purchase_counts = user.shop_purchases
       .where(item_name: all_searchable_names)
-      .pluck(:item_name)
-      .uniq
+      .group(:item_name)
+      .count
 
-    return nil if purchased_items.empty?
+    return nil if purchase_counts.empty?
 
-    # Map to titles (handle both ID and title lookups)
-    upgrade_titles = purchased_items.map { |item_name|
-      id_to_title[item_name] || title_to_title[item_name]
-    }.compact.uniq
+    # Map to titles with counts (handle both ID and title lookups)
+    # Group by title to combine counts for same item purchased by ID and title
+    title_counts = Hash.new(0)
+    purchase_counts.each do |item_name, count|
+      title = id_to_title[item_name] || title_to_title[item_name]
+      title_counts[title] += count if title
+    end
 
-    upgrade_titles.join(", ")
+    # Format as "Nx Title" for multiple purchases, or just "Title" for single
+    upgrade_strings = title_counts.map do |title, count|
+      count > 1 ? "#{count}x #{title}" : title
+    end
+
+    upgrade_strings.join(", ")
   end
 
   def load_tech_tree_data
@@ -326,6 +336,46 @@ class SyncUsersToAirtableJob < ApplicationJob
       path = Rails.root.join("config", "tech_tree_data.json")
       JSON.parse(File.read(path)) if File.exist?(path)
     end
+  end
+
+  # Build lookup tables for ID <-> title mapping (memoized)
+  def tech_tree_lookups
+    @tech_tree_lookups ||= begin
+      tech_tree_data = load_tech_tree_data
+      return { id_to_title: {}, title_to_id: {} } if tech_tree_data.nil?
+
+      id_to_title = {}
+      title_to_id = {}
+      tech_tree_data.each do |_category_name, category_data|
+        next unless category_data["branches"]
+
+        category_data["branches"].each do |_branch_name, branch_items|
+          branch_items.each do |_direction, item|
+            next unless item.is_a?(Hash) && item["id"] && item["title"]
+            id_to_title[item["id"]] = item["title"]
+            title_to_id[item["title"]] = item["id"]
+          end
+        end
+      end
+
+      { id_to_title: id_to_title, title_to_id: title_to_id }
+    end
+  end
+
+  # Check if user has purchased an item by ID (also checks title for legacy)
+  def user_has_purchase?(user, item_id)
+    lookups = tech_tree_lookups
+    title = lookups[:id_to_title][item_id]
+    search_names = [item_id, title].compact
+    user.shop_purchases.exists?(item_name: search_names)
+  end
+
+  # Count purchases for an item by ID (also checks title for legacy)
+  def user_purchase_count(user, item_id)
+    lookups = tech_tree_lookups
+    title = lookups[:id_to_title][item_id]
+    search_names = [item_id, title].compact
+    user.shop_purchases.where(item_name: search_names).count
   end
 
   def extract_upgrade_item_ids(tech_tree_data)
@@ -404,23 +454,28 @@ class SyncUsersToAirtableJob < ApplicationJob
   end
 
   def item_to_human_readable(item_name)
-    # First check if it's a tech tree item ID and get its title
-    tech_tree_data = load_tech_tree_data
-    if tech_tree_data
-      title = upgrade_title_for(item_name, tech_tree_data)
-      return title if title.present?
+    lookups = tech_tree_lookups
+    # Check if it's an ID -> return title
+    if lookups[:id_to_title][item_name]
+      return lookups[:id_to_title][item_name]
     end
-
-    # Otherwise return as-is (PhysicalItem names are already human readable)
+    # Check if it's already a title -> return as-is
+    if lookups[:title_to_id][item_name]
+      return item_name
+    end
+    # Not a tech tree item, return as-is
     item_name
   end
 
   def expansion_cards_for_user(user)
     # Count USB expansion cards purchased (framework_12 and framework_13 mainboard branches)
-    usb_expansion_cards = user.shop_purchases.where(item_name: ["expansion_card_12", "expansion_card_13"]).count
+    # Use helper to check by both ID and title for legacy compatibility
+    usb_expansion_cards = user_purchase_count(user, "expansion_card_12") +
+                          user_purchase_count(user, "expansion_card_13")
 
     # Count fancy expansion cards purchased (framework_12 and framework_13 mainboard branches)
-    fancy_expansion_cards = user.shop_purchases.where(item_name: ["fancy_expansion_card_12", "fancy_expansion_card_13"]).count
+    fancy_expansion_cards = user_purchase_count(user, "fancy_expansion_card_12") +
+                            user_purchase_count(user, "fancy_expansion_card_13")
 
     # Normal = 4 (base) + USB bought - fancy bought
     normal_count = 4 + usb_expansion_cards - fancy_expansion_cards
