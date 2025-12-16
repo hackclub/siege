@@ -279,20 +279,45 @@ class SyncUsersToAirtableJob < ApplicationJob
 
   def upgrades_for_user(user)
     tech_tree_data = load_tech_tree_data
-    return nil if tech_tree_data.nil?
+    if tech_tree_data.nil?
+      Rails.logger.warn "[SyncUsersToAirtableJob] tech_tree_data.json not found or empty"
+      return nil
+    end
 
-    upgrade_item_ids = extract_upgrade_item_ids(tech_tree_data)
-    return nil if upgrade_item_ids.empty?
+    # Build lookup tables for both IDs and titles (for legacy purchases)
+    id_to_title = {}
+    title_to_title = {}
+    tech_tree_data.each do |_category_name, category_data|
+      next unless category_data["branches"]
 
-    purchased_upgrades = user.shop_purchases
-      .where(item_name: upgrade_item_ids)
+      category_data["branches"].each do |_branch_name, branch_items|
+        branch_items.each do |_direction, item|
+          next unless item.is_a?(Hash) && item["id"] && item["title"]
+          id_to_title[item["id"]] = item["title"]
+          title_to_title[item["title"]] = item["title"]
+        end
+      end
+    end
+
+    # Search for purchases by both ID and title (legacy compatibility)
+    all_searchable_names = id_to_title.keys + title_to_title.keys
+    if all_searchable_names.empty?
+      Rails.logger.warn "[SyncUsersToAirtableJob] No tech tree items found in config"
+      return nil
+    end
+
+    purchased_items = user.shop_purchases
+      .where(item_name: all_searchable_names)
       .pluck(:item_name)
       .uniq
 
-    return nil if purchased_upgrades.empty?
+    return nil if purchased_items.empty?
 
-    # Map item IDs to human-readable titles
-    upgrade_titles = purchased_upgrades.map { |item_id| upgrade_title_for(item_id, tech_tree_data) }.compact
+    # Map to titles (handle both ID and title lookups)
+    upgrade_titles = purchased_items.map { |item_name|
+      id_to_title[item_name] || title_to_title[item_name]
+    }.compact.uniq
+
     upgrade_titles.join(", ")
   end
 
