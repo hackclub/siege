@@ -209,9 +209,13 @@ class SyncUserToAirtableJob < ApplicationJob
 
     if user.main_device == "framework_12"
       # Check by ID and title for legacy compatibility
-      if user_has_purchase?(user, "framework_16_upgrade_12")
+      has_fw16 = user_has_purchase?(user, "framework_16_upgrade_12")
+      has_fw13 = user_has_purchase?(user, "framework_13_upgrade")
+      Rails.logger.info "[SyncUserToAirtableJob] User #{user.id} main_device check: main_device=#{user.main_device}, has_fw16=#{has_fw16}, has_fw13=#{has_fw13}"
+      
+      if has_fw16
         return "Framework 16"
-      elsif user_has_purchase?(user, "framework_13_upgrade")
+      elsif has_fw13
         return "Framework 13"
       end
     end
@@ -319,7 +323,9 @@ class SyncUserToAirtableJob < ApplicationJob
     lookups = tech_tree_lookups
     title = lookups[:id_to_title][item_id]
     search_names = [item_id, title].compact
-    user.shop_purchases.exists?(item_name: search_names)
+    result = user.shop_purchases.exists?(item_name: search_names)
+    Rails.logger.debug "[SyncUserToAirtableJob] user_has_purchase? user=#{user.id}, item_id=#{item_id}, title=#{title}, search_names=#{search_names.inspect}, result=#{result}"
+    result
   end
 
   # Count purchases for an item by ID (also checks title for legacy)
