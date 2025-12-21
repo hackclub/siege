@@ -2458,10 +2458,12 @@ class AdminController < ApplicationController
   end
 
   def calculate_device_stats
-    # Get all working users with a main device set
-    users_with_devices = User.where(status: "working").where.not(main_device: nil)
+    # Get all working/approved users with a main device set
+    users_with_devices = User.where(status: ["working", "approved"]).where.not(main_device: nil)
+    # Get fulfilled users separately for breakdown
+    fulfilled_users = User.where(status: "fulfilled").where.not(main_device: nil)
 
-    # Count each main device type
+    # Count each main device type (working + approved)
     laptop_grants = users_with_devices.where(main_device: "laptop_grant_base").count
     ipad_minis = users_with_devices.where(main_device: "ipad_mini").count
     oneplus_pads = users_with_devices.where(main_device: "oneplus_pad_2").count
@@ -2469,32 +2471,62 @@ class AdminController < ApplicationController
     framework_12s = users_with_devices.where(main_device: "framework_12").count
     framework_13_mainboards = users_with_devices.where(main_device: "framework_13").count
 
+    # Fulfilled counts for each device type
+    laptop_grants_fulfilled = fulfilled_users.where(main_device: "laptop_grant_base").count
+    ipad_minis_fulfilled = fulfilled_users.where(main_device: "ipad_mini").count
+    oneplus_pads_fulfilled = fulfilled_users.where(main_device: "oneplus_pad_2").count
+    galaxy_tabs_fulfilled = fulfilled_users.where(main_device: "galaxy_tab_s10_fe").count
+    framework_12s_fulfilled = fulfilled_users.where(main_device: "framework_12").count
+    framework_13_mainboards_fulfilled = fulfilled_users.where(main_device: "framework_13").count
+
     # Framework 13 upgrades (users with framework_12 main device who purchased the upgrade)
     fw12_user_ids = users_with_devices.where(main_device: "framework_12").pluck(:id)
     framework_13_upgrades = ShopPurchase.where(user_id: fw12_user_ids, item_name: "framework_13_upgrade").count
 
+    fw12_fulfilled_user_ids = fulfilled_users.where(main_device: "framework_12").pluck(:id)
+    framework_13_upgrades_fulfilled = ShopPurchase.where(user_id: fw12_fulfilled_user_ids, item_name: "framework_13_upgrade").count
+
     # Framework 16 upgrades (users with framework_12 main device who purchased the upgrade)
     framework_16_upgrades = ShopPurchase.where(user_id: fw12_user_ids, item_name: "framework_16_upgrade_12").count
+    framework_16_upgrades_fulfilled = ShopPurchase.where(user_id: fw12_fulfilled_user_ids, item_name: "framework_16_upgrade_12").count
 
     # Framework mainboard upgrades (users with framework_13 main device)
     fw13_user_ids = users_with_devices.where(main_device: "framework_13").pluck(:id)
     framework_desktop_mainboards = ShopPurchase.where(user_id: fw13_user_ids, item_name: "framework_desktop_mb_13").count
     framework_16_mainboards = ShopPurchase.where(user_id: fw13_user_ids, item_name: "framework_16_mb_13").count
 
+    fw13_fulfilled_user_ids = fulfilled_users.where(main_device: "framework_13").pluck(:id)
+    framework_desktop_mainboards_fulfilled = ShopPurchase.where(user_id: fw13_fulfilled_user_ids, item_name: "framework_desktop_mb_13").count
+    framework_16_mainboards_fulfilled = ShopPurchase.where(user_id: fw13_fulfilled_user_ids, item_name: "framework_16_mb_13").count
+
     {
       laptop_grants: laptop_grants,
+      laptop_grants_fulfilled: laptop_grants_fulfilled,
       tablets: {
         ipad_mini: ipad_minis,
         oneplus_pad_2: oneplus_pads,
         galaxy_tab_s10_fe: galaxy_tabs
       },
+      tablets_fulfilled: {
+        ipad_mini: ipad_minis_fulfilled,
+        oneplus_pad_2: oneplus_pads_fulfilled,
+        galaxy_tab_s10_fe: galaxy_tabs_fulfilled
+      },
       framework_12s: framework_12s,
+      framework_12s_fulfilled: framework_12s_fulfilled,
       framework_13_upgrades: framework_13_upgrades,
+      framework_13_upgrades_fulfilled: framework_13_upgrades_fulfilled,
       framework_16_upgrades: framework_16_upgrades,
+      framework_16_upgrades_fulfilled: framework_16_upgrades_fulfilled,
       framework_13_mainboards: framework_13_mainboards,
+      framework_13_mainboards_fulfilled: framework_13_mainboards_fulfilled,
       framework_mainboard_upgrades: {
         desktop: framework_desktop_mainboards,
         fw16: framework_16_mainboards
+      },
+      framework_mainboard_upgrades_fulfilled: {
+        desktop: framework_desktop_mainboards_fulfilled,
+        fw16: framework_16_mainboards_fulfilled
       }
     }
   end

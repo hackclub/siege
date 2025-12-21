@@ -127,10 +127,12 @@
   <!-- Device Statistics -->
   <div class="chart-section">
     <h2 class="chart-title">Device Distribution</h2>
+    <div class="device-stat-subtext" style="margin-bottom: 1rem; color: #666;">Working + Approved users (Fulfilled shown separately)</div>
     <div class="device-stats-grid">
       <div class="device-stat-card">
         <div class="device-stat-value"><%= @device_stats[:laptop_grants] %></div>
         <div class="device-stat-label">Laptop Grants</div>
+        <div class="device-stat-fulfilled">Fulfilled: <%= @device_stats[:laptop_grants_fulfilled] %></div>
       </div>
       
       <div class="device-stat-card tablet-section">
@@ -138,37 +140,40 @@
         <div class="device-stat-breakdown">
           <div class="device-stat-row">
             <span class="device-name">iPad Mini</span>
-            <span class="device-count"><%= @device_stats[:tablets][:ipad_mini] %></span>
+            <span class="device-count"><%= @device_stats[:tablets][:ipad_mini] %> <span class="fulfilled-count">(<%= @device_stats[:tablets_fulfilled][:ipad_mini] %> fulfilled)</span></span>
           </div>
           <div class="device-stat-row">
             <span class="device-name">OnePlus Pad 2</span>
-            <span class="device-count"><%= @device_stats[:tablets][:oneplus_pad_2] %></span>
+            <span class="device-count"><%= @device_stats[:tablets][:oneplus_pad_2] %> <span class="fulfilled-count">(<%= @device_stats[:tablets_fulfilled][:oneplus_pad_2] %> fulfilled)</span></span>
           </div>
           <div class="device-stat-row">
             <span class="device-name">Galaxy Tab S10 FE+</span>
-            <span class="device-count"><%= @device_stats[:tablets][:galaxy_tab_s10_fe] %></span>
+            <span class="device-count"><%= @device_stats[:tablets][:galaxy_tab_s10_fe] %> <span class="fulfilled-count">(<%= @device_stats[:tablets_fulfilled][:galaxy_tab_s10_fe] %> fulfilled)</span></span>
           </div>
         </div>
         <div class="device-stat-total">
-          Total: <%= @device_stats[:tablets].values.sum %>
+          Total: <%= @device_stats[:tablets].values.sum %> (Fulfilled: <%= @device_stats[:tablets_fulfilled].values.sum %>)
         </div>
       </div>
       
       <div class="device-stat-card">
         <div class="device-stat-value"><%= @device_stats[:framework_12s] %></div>
         <div class="device-stat-label">Framework 12s</div>
+        <div class="device-stat-fulfilled">Fulfilled: <%= @device_stats[:framework_12s_fulfilled] %></div>
       </div>
       
       <div class="device-stat-card">
         <div class="device-stat-value"><%= @device_stats[:framework_13_upgrades] %></div>
         <div class="device-stat-label">Framework 13s</div>
         <div class="device-stat-subtext">(FW12 → FW13 upgrades)</div>
+        <div class="device-stat-fulfilled">Fulfilled: <%= @device_stats[:framework_13_upgrades_fulfilled] %></div>
       </div>
       
       <div class="device-stat-card">
         <div class="device-stat-value"><%= @device_stats[:framework_16_upgrades] %></div>
         <div class="device-stat-label">Framework 16s</div>
         <div class="device-stat-subtext">(FW12 → FW16 upgrades)</div>
+        <div class="device-stat-fulfilled">Fulfilled: <%= @device_stats[:framework_16_upgrades_fulfilled] %></div>
       </div>
       
       <div class="device-stat-card mainboard-section">
@@ -176,15 +181,15 @@
         <div class="device-stat-breakdown">
           <div class="device-stat-row">
             <span class="device-name">FW13 Mainboard (base)</span>
-            <span class="device-count"><%= @device_stats[:framework_13_mainboards] %></span>
+            <span class="device-count"><%= @device_stats[:framework_13_mainboards] %> <span class="fulfilled-count">(<%= @device_stats[:framework_13_mainboards_fulfilled] %> fulfilled)</span></span>
           </div>
           <div class="device-stat-row">
             <span class="device-name">→ Desktop Mainboard</span>
-            <span class="device-count"><%= @device_stats[:framework_mainboard_upgrades][:desktop] %></span>
+            <span class="device-count"><%= @device_stats[:framework_mainboard_upgrades][:desktop] %> <span class="fulfilled-count">(<%= @device_stats[:framework_mainboard_upgrades_fulfilled][:desktop] %> fulfilled)</span></span>
           </div>
           <div class="device-stat-row">
             <span class="device-name">→ FW16 Mainboard</span>
-            <span class="device-count"><%= @device_stats[:framework_mainboard_upgrades][:fw16] %></span>
+            <span class="device-count"><%= @device_stats[:framework_mainboard_upgrades][:fw16] %> <span class="fulfilled-count">(<%= @device_stats[:framework_mainboard_upgrades_fulfilled][:fw16] %> fulfilled)</span></span>
           </div>
         </div>
       </div>
@@ -221,6 +226,19 @@
     font-size: 0.8rem;
     color: #6b5b4a;
     margin-top: 0.25rem;
+  }
+  .device-stat-fulfilled {
+    font-size: 0.85rem;
+    color: #059669;
+    font-weight: 600;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(64, 43, 32, 0.1);
+  }
+  .fulfilled-count {
+    font-size: 0.75rem;
+    color: #059669;
+    font-weight: 500;
   }
   .device-stat-header {
     font-size: 1.1rem;
