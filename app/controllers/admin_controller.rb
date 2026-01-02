@@ -112,13 +112,13 @@ class AdminController < ApplicationController
           vote_multiplier = [average_score, 1].max
         end
         
-        # Check if user is under goal (for weeks 5+, working users)
+        # Check if user is under goal (for weeks 5+, working users, but not week 15)
         # Allow up to 10 minutes (0.167 hours) under goal
         user_is_out = project.user.status == "out"
         under_goal = false
         hour_goal = view_context.effective_hour_goal(project.user, @selected_week)
         
-        if @selected_week >= 5 && project.user.status == "working"
+        if @selected_week >= 5 && @selected_week != 15 && project.user.status == "working"
           under_goal = raw_hours < (hour_goal - 0.167)
         end
         
@@ -3110,13 +3110,13 @@ def require_admin_access
       vote_multiplier = [average_score || 0, 1].max
     end
     
-    # Check if user is under goal (for weeks 5+, working users)
+    # Check if user is under goal (for weeks 5+, working users, but not week 15)
     # Allow up to 10 minutes (0.167 hours) under goal
     user_is_out = user.status == "out"
     under_goal = false
     hour_goal = view_context.effective_hour_goal(user, week)
     
-    if week >= 5 && user.status == "working"
+    if week >= 5 && week != 15 && user.status == "working"
       under_goal = hours < (hour_goal - 0.167)
     end
     
@@ -3140,8 +3140,8 @@ def require_admin_access
     # Ensure voting bonus is at least 1
     voting_bonus = [voting_bonus || 1, 1].max
     
-    # Weeks 1-4 use simple formula
-    if week <= 4
+    # Weeks 1-4 and week 15 use simple formula
+    if week <= 4 || week == 15
       return (hours * 2 * reviewer_bonus * voting_bonus).round
     end
     

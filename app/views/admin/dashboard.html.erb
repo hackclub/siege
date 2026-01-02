@@ -594,8 +594,8 @@
     // Use "out" formula if user is out OR under goal
     if (userOut || underGoal) {
       calculatedCoins = Math.round(hours * 2 * reviewerMulti * voteMulti);
-    } else if (week <= 4) {
-      // Weeks 1-4 use simple formula
+    } else if (week <= 4 || week === 15) {
+      // Weeks 1-4 and week 15 use simple formula
       calculatedCoins = Math.round(hours * 2 * reviewerMulti * voteMulti);
     } else if (userStatus === "out") {
       // Out users use simple formula
