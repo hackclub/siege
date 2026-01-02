@@ -195,6 +195,61 @@
       </div>
     </div>
   </div>
+
+  <!-- Framework RAM Distribution (Unfulfilled, US Only) -->
+  <div class="chart-section">
+    <h2 class="chart-title">Framework RAM Distribution (Unfulfilled, US Only)</h2>
+    <div class="device-stat-subtext" style="margin-bottom: 1rem; color: #666;">Number of users by RAM amount</div>
+    <div class="device-stats-grid">
+      <div class="device-stat-card mainboard-section">
+        <div class="device-stat-header">Framework 12</div>
+        <div class="device-stat-breakdown">
+          <% @device_stats[:framework_ram_distribution][:fw12].sort.each do |ram_gb, user_count| %>
+            <div class="device-stat-row">
+              <span class="device-name"><%= ram_gb %>GB RAM</span>
+              <span class="device-count"><%= user_count %> user<%= user_count != 1 ? 's' : '' %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      
+      <div class="device-stat-card mainboard-section">
+        <div class="device-stat-header">Framework 13 Mainboard</div>
+        <div class="device-stat-breakdown">
+          <% @device_stats[:framework_ram_distribution][:fw13].sort.each do |ram_gb, user_count| %>
+            <div class="device-stat-row">
+              <span class="device-name"><%= ram_gb %>GB RAM</span>
+              <span class="device-count"><%= user_count %> user<%= user_count != 1 ? 's' : '' %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      
+      <div class="device-stat-card mainboard-section">
+        <div class="device-stat-header">Framework 12 → 13</div>
+        <div class="device-stat-breakdown">
+          <% @device_stats[:framework_ram_distribution][:fw12_to_13].sort.each do |ram_gb, user_count| %>
+            <div class="device-stat-row">
+              <span class="device-name"><%= ram_gb %>GB RAM</span>
+              <span class="device-count"><%= user_count %> user<%= user_count != 1 ? 's' : '' %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      
+      <div class="device-stat-card mainboard-section">
+        <div class="device-stat-header">Framework 12 → 16</div>
+        <div class="device-stat-breakdown">
+          <% @device_stats[:framework_ram_distribution][:fw12_to_16].sort.each do |ram_gb, user_count| %>
+            <div class="device-stat-row">
+              <span class="device-name"><%= ram_gb %>GB RAM</span>
+              <span class="device-count"><%= user_count %> user<%= user_count != 1 ? 's' : '' %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <style>

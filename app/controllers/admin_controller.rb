@@ -2499,6 +2499,64 @@ class AdminController < ApplicationController
     framework_desktop_mainboards_fulfilled = ShopPurchase.where(user_id: fw13_fulfilled_user_ids, item_name: "framework_desktop_mb_13").count
     framework_16_mainboards_fulfilled = ShopPurchase.where(user_id: fw13_fulfilled_user_ids, item_name: "framework_16_mb_13").count
 
+    # Framework RAM distribution (unfulfilled, US only)
+    fw_users_unfulfilled_us = User.where(status: ["working", "approved"])
+      .where.not(main_device: nil)
+      .joins(:address)
+      .where(addresses: { country: "US" })
+    
+    fw12_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_12").pluck(:id)
+    fw13_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_13").pluck(:id)
+    fw12_upgraded_to_13_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_12")
+      .joins(:shop_purchases)
+      .where(shop_purchases: { item_name: "framework_13_upgrade" })
+      .distinct.pluck(:id)
+    fw12_upgraded_to_16_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_12")
+      .joins(:shop_purchases)
+      .where(shop_purchases: { item_name: "framework_16_upgrade_12" })
+      .distinct.pluck(:id)
+
+    # Calculate RAM distribution for each framework (8GB base + 8GB per RAM upgrade)
+    # Framework 12: unfulfilled, US only
+    fw12_ram_distribution = Hash.new(0)
+    fw12_user_ids_us.each do |user_id|
+      base_ram = 8
+      ram_upgrades = ShopPurchase.where(user_id: user_id, fulfilled: false)
+        .where("item_name IN (?, ?)", "ram_12", "+8GB RAM").count
+      total_ram = base_ram + (ram_upgrades * 8)
+      fw12_ram_distribution[total_ram] += 1
+    end
+
+    # Framework 13: unfulfilled, US only
+    fw13_ram_distribution = Hash.new(0)
+    fw13_user_ids_us.each do |user_id|
+      base_ram = 8
+      ram_upgrades = ShopPurchase.where(user_id: user_id, fulfilled: false)
+        .where("item_name IN (?, ?)", "ram_13", "+8GB RAM").count
+      total_ram = base_ram + (ram_upgrades * 8)
+      fw13_ram_distribution[total_ram] += 1
+    end
+
+    # Framework 12 upgraded to 13: unfulfilled, US only
+    fw12_to_13_ram_distribution = Hash.new(0)
+    fw12_upgraded_to_13_user_ids_us.each do |user_id|
+      base_ram = 8
+      ram_upgrades = ShopPurchase.where(user_id: user_id, fulfilled: false)
+        .where("item_name IN (?, ?)", "ram_13", "+8GB RAM").count
+      total_ram = base_ram + (ram_upgrades * 8)
+      fw12_to_13_ram_distribution[total_ram] += 1
+    end
+
+    # Framework 12 upgraded to 16: unfulfilled, US only
+    fw12_to_16_ram_distribution = Hash.new(0)
+    fw12_upgraded_to_16_user_ids_us.each do |user_id|
+      base_ram = 8
+      ram_upgrades = ShopPurchase.where(user_id: user_id, fulfilled: false)
+        .where("item_name IN (?, ?)", "ram_13", "+8GB RAM").count
+      total_ram = base_ram + (ram_upgrades * 8)
+      fw12_to_16_ram_distribution[total_ram] += 1
+    end
+
     {
       laptop_grants: laptop_grants,
       laptop_grants_fulfilled: laptop_grants_fulfilled,
@@ -2527,6 +2585,12 @@ class AdminController < ApplicationController
       framework_mainboard_upgrades_fulfilled: {
         desktop: framework_desktop_mainboards_fulfilled,
         fw16: framework_16_mainboards_fulfilled
+      },
+      framework_ram_distribution: {
+        fw12: fw12_ram_distribution,
+        fw13: fw13_ram_distribution,
+        fw12_to_13: fw12_to_13_ram_distribution,
+        fw12_to_16: fw12_to_16_ram_distribution
       }
     }
   end
