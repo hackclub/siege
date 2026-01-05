@@ -62,6 +62,23 @@ class SyncUserToAirtableJob < ApplicationJob
     14 => "fldgtuWuO2JipVVbD"
   }
 
+  WEEK_GOAL_FIELD_IDS = {
+    1 => "fldLkkxx2Ry8FOI6Y",
+    2 => "fldQEKG4tjILiEApg",
+    3 => "fldUtqFCeOUMo2PbW",
+    4 => "fld67tXlq3fLBPvZt",
+    5 => "fld6aFvK08HQVOssR",
+    6 => "fldGyHu6QPSXdEEb9",
+    7 => "fldHv3qQ7govJxmLc",
+    8 => "fldQuNuhVIdy5scdD",
+    9 => "fldAHWU5YfBYA8Sra",
+    10 => "fldqVcE0zoCXh17xD",
+    11 => "fldlOlhwCKvGwpTsa",
+    12 => "fldXyrSn32LmZE2r2",
+    13 => "fld6jMCtZyj6c8UVj",
+    14 => "fldJj12lEEgAmQ8TS"
+  }
+
   MAIN_DEVICE_MAPPING = {
     "framework_12" => "Framework 12",
     "framework_13" => "Framework Mainboard",
@@ -368,7 +385,7 @@ class SyncUserToAirtableJob < ApplicationJob
     records.first
   end
 
-  def build_fields_for_user(user)
+  def build_fields_for_user(user, include_weekly_goals: false)
     helpers = ApplicationController.helpers
     address = user.address
 
@@ -423,6 +440,19 @@ class SyncUserToAirtableJob < ApplicationJob
           .exists?
       end
       fields[WEEK_SHIPPED_FIELD_IDS[week_num]] = shipped
+    end
+
+    # Weekly goals (only included in batch syncs)
+    if include_weekly_goals
+      (1..14).each do |week_num|
+        user_week = user.user_weeks.find_by(week: week_num)
+        goal = if user_week
+          user_week.effective_hour_goal.to_f
+        else
+          week_num == 5 ? 9.0 : 10.0
+        end
+        fields[WEEK_GOAL_FIELD_IDS[week_num]] = goal.round(1)
+      end
     end
 
     # Main device
