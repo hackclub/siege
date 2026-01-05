@@ -239,19 +239,31 @@ class SyncUserToAirtableJob < ApplicationJob
     "CAD" => %w[CA],
     "GBP" => %w[GB],
     "AUD" => %w[AU],
-    "EUR" => %w[DE FR IE NL AT IT ES BE PL DK SE FI GR EE LV LT LU MT CY SI HR PT SK HU BG RO CZ],
-    "TWD" => %w[TW]
+    "EUR" => %w[DE FR IE NL AT IT ES BE FI GR EE LV LT LU MT CY SI HR PT SK BG],
+    "TWD" => %w[TW],
+    "PLN" => %w[PL],
+    "DKK" => %w[DK],
+    "SEK" => %w[SE],
+    "CZK" => %w[CZ],
+    "HUF" => %w[HU],
+    "RON" => %w[RO]
   }.freeze
 
   # Fallback exchange rates to USD (used if API fails)
-  # Based on Framework's actual regional pricing ratios
+  # Based on actual exchange rates as of January 2026 (1 local currency = X USD)
   FALLBACK_EXCHANGE_RATES = {
     "USD" => 1.0,
-    "CAD" => 0.73,    # $549 USD / $719 CAD
-    "GBP" => 1.35,    # $549 USD / £499 GBP
-    "AUD" => 0.67,    # $549 USD / $909 AUD
-    "EUR" => 1.17,    # $549 USD / €569 EUR
-    "TWD" => 0.032    # Approximate rate
+    "CAD" => 0.728,   # 1/1.373548
+    "GBP" => 1.345,   # 1/0.743466
+    "AUD" => 0.669,   # 1/1.495813
+    "EUR" => 1.171,   # 1/0.853604
+    "TWD" => 0.0318,  # 1/31.4405
+    "PLN" => 0.278,   # 1/3.592177
+    "DKK" => 0.157,   # 1/6.368112
+    "SEK" => 0.108,   # 1/9.223412
+    "CZK" => 0.0485,  # 1/20.611614
+    "HUF" => 0.00305, # 1/327.546085
+    "RON" => 0.230    # 1/4.341841
   }.freeze
 
   # Exchange rate API configuration
@@ -305,6 +317,48 @@ class SyncUserToAirtableJob < ApplicationJob
       framework_13: 11400,
       cpu_upgrade_ultra5: 6500,
       cpu_upgrade_ryzen_ai5: 9800
+    },
+    "PLN" => {
+      base_laptop_i3: 2479,         # From Framework Poland website
+      cpu_upgrade_i5: 750,          # zł3,229 - zł2,479
+      framework_13: 830,            # zł4,059 - zł3,229 (FW13 AMD - FW12 i5)
+      cpu_upgrade_ultra5: 160,      # zł4,219 - zł4,059 (FW13 Ultra 5 - FW13 AMD)
+      cpu_upgrade_ryzen_ai5: 550    # zł4,769 - zł4,219 (FW13 AI 5 - FW13 Ultra 5)
+    },
+    "DKK" => {
+      base_laptop_i3: 4519,         # From Framework Denmark website
+      cpu_upgrade_i5: 1350,         # kr5,869 - kr4,519
+      framework_13: 1090,           # kr6,959 - kr5,869 (FW13 AMD - FW12 i5)
+      cpu_upgrade_ultra5: 360,      # kr7,319 - kr6,959 (FW13 Ultra 5 - FW13 AMD)
+      cpu_upgrade_ryzen_ai5: 840    # kr8,159 - kr7,319 (FW13 AI 5 - FW13 Ultra 5)
+    },
+    "SEK" => {
+      base_laptop_i3: 6829,         # From Framework Sweden website
+      cpu_upgrade_i5: 2040,         # kr8,869 - kr6,829
+      framework_13: 1790,           # kr10,659 - kr8,869 (FW13 AMD - FW12 i5)
+      cpu_upgrade_ultra5: 480,      # kr11,139 - kr10,659 (FW13 Ultra 5 - FW13 AMD)
+      cpu_upgrade_ryzen_ai5: 1360   # kr12,499 - kr11,139 (FW13 AI 5 - FW13 Ultra 5)
+    },
+    "CZK" => {
+      base_laptop_i3: 14490,        # From Framework Czech Republic website
+      cpu_upgrade_i5: 4400,         # Kč18,890 - Kč14,490
+      framework_13: 3900,           # Kč22,790 - Kč18,890 (FW13 AMD - FW12 i5)
+      cpu_upgrade_ultra5: 1000,     # Kč23,790 - Kč22,790 (FW13 Ultra 5 - FW13 AMD)
+      cpu_upgrade_ryzen_ai5: 2600   # Kč26,390 - Kč23,790 (FW13 AI 5 - FW13 Ultra 5)
+    },
+    "HUF" => {
+      base_laptop_i3: 249990,       # From Framework Hungary website
+      cpu_upgrade_i5: 70000,        # Ft319,990 - Ft249,990
+      framework_13: 60000,          # Ft379,990 - Ft319,990 (FW13 AMD - FW12 i5)
+      cpu_upgrade_ultra5: 20000,    # Ft399,990 - Ft379,990 (FW13 Ultra 5 - FW13 AMD)
+      cpu_upgrade_ryzen_ai5: 45000  # Ft444,990 - Ft399,990 (FW13 AI 5 - FW13 Ultra 5)
+    },
+    "RON" => {
+      base_laptop_i3: 2849,         # From Framework Romania website
+      cpu_upgrade_i5: 850,          # lei3,699 - lei2,849
+      framework_13: 780,            # lei4,479 - lei3,699 (FW13 AMD - FW12 i5)
+      cpu_upgrade_ultra5: 190,      # lei4,669 - lei4,479 (FW13 Ultra 5 - FW13 AMD)
+      cpu_upgrade_ryzen_ai5: 580    # lei5,249 - lei4,669 (FW13 AI 5 - FW13 Ultra 5)
     }
   }.freeze
 
