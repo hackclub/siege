@@ -903,7 +903,7 @@ class SyncUserToAirtableJob < ApplicationJob
     # Apply tax based on country (on USD subtotal)
     total_usd = apply_tax_usd(subtotal_usd, base_cost_usd, country_code, address.state)
 
-    total_usd.round(1)
+    total_usd.round(2)
   end
 
   def currency_for_country(country_code)
