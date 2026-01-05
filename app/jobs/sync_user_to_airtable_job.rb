@@ -844,7 +844,12 @@ class SyncUserToAirtableJob < ApplicationJob
     # RAM cost (static USD: $80 per 8GB upgrade)
     # Count by ID first, then fall back to title for legacy (avoiding double-count)
     ram_count = user_purchase_count_for_items(user, ["ram_12", "ram_13"], "+8GB RAM")
-    ram_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
+    # US users get free RAM for 16GB (1 upgrade) or 32GB (3 upgrades)
+    if country_code == "US" && (ram_count == 1 || ram_count == 3)
+      ram_cost_usd = 0
+    else
+      ram_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
+    end
 
     # Charger always included (static USD: $35)
     charger_cost_usd = STATIC_USD_PRICING[:charger]
