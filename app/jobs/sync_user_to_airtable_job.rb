@@ -24,7 +24,8 @@ class SyncUserToAirtableJob < ApplicationJob
     unfulfilled_physical_items: "fldGiBqzVVHXeBWQF",
     unfulfilled_digital_items: "fldqmHotTFl5d1tyO",
     normal_expansion_cards: "fldFWAcovkucEig81",
-    fancy_expansion_cards: "fld9syDH1J32RyCJs"
+    fancy_expansion_cards: "fld9syDH1J32RyCJs",
+    express_fulfillment_amount: "fldIFyDRlqB2cKNkm"
   }
 
   WEEK_FIELD_IDS = {
@@ -69,6 +70,244 @@ class SyncUserToAirtableJob < ApplicationJob
     "galaxy_tab_s10_fe" => "Galaxy Tab S10 FE+",
     "laptop_grant_base" => "Laptop Grant"
   }
+
+  # 31 countries Framework ships to (normalized keys)
+  FRAMEWORK_SHIPPING_COUNTRIES = Set.new(%w[
+    US CA GB DE FR IE NL AT AU IT ES BE TW PL DK SE FI GR EE LV LT LU MT CY SI HR PT SK HU BG RO CZ
+  ]).freeze
+
+  # Map country names/codes to normalized code
+  COUNTRY_CODE_MAP = {
+    "united states" => "US", "usa" => "US", "us" => "US", "united states of america" => "US",
+    "canada" => "CA", "ca" => "CA",
+    "united kingdom" => "GB", "uk" => "GB", "gb" => "GB", "great britain" => "GB", "england" => "GB",
+    "germany" => "DE", "de" => "DE", "deutschland" => "DE",
+    "france" => "FR", "fr" => "FR",
+    "ireland" => "IE", "ie" => "IE",
+    "netherlands" => "NL", "nl" => "NL", "the netherlands" => "NL", "holland" => "NL",
+    "austria" => "AT", "at" => "AT",
+    "australia" => "AU", "au" => "AU",
+    "italy" => "IT", "it" => "IT", "italia" => "IT",
+    "spain" => "ES", "es" => "ES", "españa" => "ES",
+    "belgium" => "BE", "be" => "BE",
+    "taiwan" => "TW", "tw" => "TW",
+    "poland" => "PL", "pl" => "PL", "polska" => "PL",
+    "denmark" => "DK", "dk" => "DK",
+    "sweden" => "SE", "se" => "SE", "sverige" => "SE",
+    "finland" => "FI", "fi" => "FI", "suomi" => "FI",
+    "greece" => "GR", "gr" => "GR",
+    "estonia" => "EE", "ee" => "EE",
+    "latvia" => "LV", "lv" => "LV",
+    "lithuania" => "LT", "lt" => "LT",
+    "luxembourg" => "LU", "lu" => "LU",
+    "malta" => "MT", "mt" => "MT",
+    "cyprus" => "CY", "cy" => "CY",
+    "slovenia" => "SI", "si" => "SI",
+    "croatia" => "HR", "hr" => "HR", "hrvatska" => "HR",
+    "portugal" => "PT", "pt" => "PT",
+    "slovakia" => "SK", "sk" => "SK",
+    "hungary" => "HU", "hu" => "HU", "magyarország" => "HU",
+    "bulgaria" => "BG", "bg" => "BG",
+    "romania" => "RO", "ro" => "RO",
+    "czech republic" => "CZ", "cz" => "CZ", "czechia" => "CZ"
+  }.freeze
+
+  # US state sales tax rates (2025 estimates)
+  US_STATE_TAX_RATES = {
+    "AL" => 0.04, "AK" => 0.0, "AZ" => 0.056, "AR" => 0.065, "CA" => 0.0725,
+    "CO" => 0.029, "CT" => 0.0635, "DE" => 0.0, "FL" => 0.06, "GA" => 0.04,
+    "HI" => 0.04, "ID" => 0.06, "IL" => 0.0625, "IN" => 0.07, "IA" => 0.06,
+    "KS" => 0.065, "KY" => 0.06, "LA" => 0.0445, "ME" => 0.055, "MD" => 0.06,
+    "MA" => 0.0625, "MI" => 0.06, "MN" => 0.06875, "MS" => 0.07, "MO" => 0.04225,
+    "MT" => 0.0, "NE" => 0.055, "NV" => 0.0685, "NH" => 0.0, "NJ" => 0.06625,
+    "NM" => 0.05125, "NY" => 0.04, "NC" => 0.0475, "ND" => 0.05, "OH" => 0.0575,
+    "OK" => 0.045, "OR" => 0.0, "PA" => 0.06, "RI" => 0.07, "SC" => 0.06,
+    "SD" => 0.045, "TN" => 0.07, "TX" => 0.0625, "UT" => 0.0485, "VT" => 0.06,
+    "VA" => 0.053, "WA" => 0.065, "WV" => 0.06, "WI" => 0.05, "WY" => 0.04,
+    "DC" => 0.06
+  }.freeze
+
+  # Canadian province/territory tax rates (GST + PST/HST combined)
+  CANADA_PROVINCE_TAX_RATES = {
+    "AB" => 0.05,   # Alberta: GST only
+    "BC" => 0.12,   # British Columbia: GST 5% + PST 7%
+    "MB" => 0.12,   # Manitoba: GST 5% + PST 7%
+    "NB" => 0.15,   # New Brunswick: HST 15%
+    "NL" => 0.15,   # Newfoundland: HST 15%
+    "NS" => 0.15,   # Nova Scotia: HST 15%
+    "NT" => 0.05,   # Northwest Territories: GST only
+    "NU" => 0.05,   # Nunavut: GST only
+    "ON" => 0.13,   # Ontario: HST 13%
+    "PE" => 0.15,   # Prince Edward Island: HST 15%
+    "QC" => 0.14975, # Quebec: GST 5% + QST 9.975%
+    "SK" => 0.11,   # Saskatchewan: GST 5% + PST 6%
+    "YT" => 0.05    # Yukon: GST only
+  }.freeze
+
+  # Canadian province name mapping
+  CANADA_PROVINCE_MAP = {
+    "alberta" => "AB", "ab" => "AB",
+    "british columbia" => "BC", "bc" => "BC",
+    "manitoba" => "MB", "mb" => "MB",
+    "new brunswick" => "NB", "nb" => "NB",
+    "newfoundland" => "NL", "newfoundland and labrador" => "NL", "nl" => "NL",
+    "nova scotia" => "NS", "ns" => "NS",
+    "northwest territories" => "NT", "nt" => "NT",
+    "nunavut" => "NU", "nu" => "NU",
+    "ontario" => "ON", "on" => "ON",
+    "prince edward island" => "PE", "pei" => "PE", "pe" => "PE",
+    "quebec" => "QC", "qc" => "QC", "québec" => "QC",
+    "saskatchewan" => "SK", "sk" => "SK",
+    "yukon" => "YT", "yt" => "YT"
+  }.freeze
+
+  # US state name mapping
+  US_STATE_MAP = {
+    "alabama" => "AL", "al" => "AL",
+    "alaska" => "AK", "ak" => "AK",
+    "arizona" => "AZ", "az" => "AZ",
+    "arkansas" => "AR", "ar" => "AR",
+    "california" => "CA", "ca" => "CA",
+    "colorado" => "CO", "co" => "CO",
+    "connecticut" => "CT", "ct" => "CT",
+    "delaware" => "DE", "de" => "DE",
+    "florida" => "FL", "fl" => "FL",
+    "georgia" => "GA", "ga" => "GA",
+    "hawaii" => "HI", "hi" => "HI",
+    "idaho" => "ID", "id" => "ID",
+    "illinois" => "IL", "il" => "IL",
+    "indiana" => "IN", "in" => "IN",
+    "iowa" => "IA", "ia" => "IA",
+    "kansas" => "KS", "ks" => "KS",
+    "kentucky" => "KY", "ky" => "KY",
+    "louisiana" => "LA", "la" => "LA",
+    "maine" => "ME", "me" => "ME",
+    "maryland" => "MD", "md" => "MD",
+    "massachusetts" => "MA", "ma" => "MA",
+    "michigan" => "MI", "mi" => "MI",
+    "minnesota" => "MN", "mn" => "MN",
+    "mississippi" => "MS", "ms" => "MS",
+    "missouri" => "MO", "mo" => "MO",
+    "montana" => "MT", "mt" => "MT",
+    "nebraska" => "NE", "ne" => "NE",
+    "nevada" => "NV", "nv" => "NV",
+    "new hampshire" => "NH", "nh" => "NH",
+    "new jersey" => "NJ", "nj" => "NJ",
+    "new mexico" => "NM", "nm" => "NM",
+    "new york" => "NY", "ny" => "NY",
+    "north carolina" => "NC", "nc" => "NC",
+    "north dakota" => "ND", "nd" => "ND",
+    "ohio" => "OH", "oh" => "OH",
+    "oklahoma" => "OK", "ok" => "OK",
+    "oregon" => "OR", "or" => "OR",
+    "pennsylvania" => "PA", "pa" => "PA",
+    "rhode island" => "RI", "ri" => "RI",
+    "south carolina" => "SC", "sc" => "SC",
+    "south dakota" => "SD", "sd" => "SD",
+    "tennessee" => "TN", "tn" => "TN",
+    "texas" => "TX", "tx" => "TX",
+    "utah" => "UT", "ut" => "UT",
+    "vermont" => "VT", "vt" => "VT",
+    "virginia" => "VA", "va" => "VA",
+    "washington" => "WA", "wa" => "WA",
+    "west virginia" => "WV", "wv" => "WV",
+    "wisconsin" => "WI", "wi" => "WI",
+    "wyoming" => "WY", "wy" => "WY",
+    "district of columbia" => "DC", "dc" => "DC", "washington dc" => "DC", "washington d.c." => "DC"
+  }.freeze
+
+  # Currency regions based on Framework's regional pricing
+  CURRENCY_REGIONS = {
+    "USD" => %w[US],
+    "CAD" => %w[CA],
+    "GBP" => %w[GB],
+    "AUD" => %w[AU],
+    "EUR" => %w[DE FR IE NL AT IT ES BE PL DK SE FI GR EE LV LT LU MT CY SI HR PT SK HU BG RO CZ],
+    "TWD" => %w[TW]
+  }.freeze
+
+  # Fallback exchange rates to USD (used if API fails)
+  # Based on Framework's actual regional pricing ratios
+  FALLBACK_EXCHANGE_RATES = {
+    "USD" => 1.0,
+    "CAD" => 0.73,    # $549 USD / $719 CAD
+    "GBP" => 1.35,    # $549 USD / £499 GBP
+    "AUD" => 0.67,    # $549 USD / $909 AUD
+    "EUR" => 1.17,    # $549 USD / €569 EUR
+    "TWD" => 0.032    # Approximate rate
+  }.freeze
+
+  # Exchange rate API configuration
+  # Using Open ExchangeRate-API (https://www.exchangerate-api.com/docs/free)
+  EXCHANGE_RATE_API_URL = "https://open.er-api.com/v6/latest/USD".freeze
+  EXCHANGE_RATE_CACHE_KEY = "express_fulfillment_exchange_rates".freeze
+  EXCHANGE_RATE_CACHE_DURATION = 24.hours
+
+  # Regional pricing for main device upgrades ONLY (in local currency)
+  # These are the only items that use regional pricing - converted to USD
+  # Based on actual Framework website pricing as of 2025
+  REGIONAL_DEVICE_PRICING = {
+    "USD" => {
+      base_laptop_i3: 549,        # Framework 12 base (i3-1315U)
+      cpu_upgrade_i5: 150,        # cpu_12: i3 -> i5-1334U ($699 - $549)
+      framework_13: 350,          # framework_13_upgrade: FW12 -> FW13 mainboard
+      cpu_upgrade_ultra5: 200,    # cpu2_12: i5 -> Ultra 5 125H
+      cpu_upgrade_ryzen_ai5: 300  # cpu3_12: Ultra 5 -> Ryzen AI 5 340
+    },
+    "EUR" => {
+      base_laptop_i3: 569,
+      cpu_upgrade_i5: 170,        # €739 - €569
+      framework_13: 400,
+      cpu_upgrade_ultra5: 230,
+      cpu_upgrade_ryzen_ai5: 345
+    },
+    "GBP" => {
+      base_laptop_i3: 499,
+      cpu_upgrade_i5: 150,        # £649 - £499
+      framework_13: 350,
+      cpu_upgrade_ultra5: 200,
+      cpu_upgrade_ryzen_ai5: 300
+    },
+    "CAD" => {
+      base_laptop_i3: 719,
+      cpu_upgrade_i5: 220,        # $939 - $719
+      framework_13: 460,
+      cpu_upgrade_ultra5: 260,
+      cpu_upgrade_ryzen_ai5: 395
+    },
+    "AUD" => {
+      base_laptop_i3: 909,
+      cpu_upgrade_i5: 280,        # $1189 - $909
+      framework_13: 580,
+      cpu_upgrade_ultra5: 330,
+      cpu_upgrade_ryzen_ai5: 500
+    },
+    "TWD" => {
+      base_laptop_i3: 17900,
+      cpu_upgrade_i5: 4900,
+      framework_13: 11400,
+      cpu_upgrade_ultra5: 6500,
+      cpu_upgrade_ryzen_ai5: 9800
+    }
+  }.freeze
+
+  # Static USD pricing for all other components (from original plan)
+  # These do NOT use regional pricing - always in USD
+  STATIC_USD_PRICING = {
+    ssd_500gb: 100,              # Base SSD cost
+    ssd_500gb_fw13: 82,          # SSD cost if has FW13 upgrade (discounted)
+    ssd_1tb: 135,                # 1TB upgrade (no FW13 discount)
+    ssd_2tb: 270,                # 2TB upgrade
+    ssd_2tb_fw13: 230,           # 2TB upgrade if has FW13 upgrade
+    ram_8gb: 80,                 # Per 8GB RAM purchase
+    charger: 35,                 # Charger (always included)
+    fancy_card: 10,              # Per fancy expansion card
+    fancy_customization: 10,     # Per fancy customization option
+    usb_card: 10,                # Per USB expansion card
+    storage_card_250gb: 45,      # 250GB storage expansion card
+    storage_card_1tb: 125,       # 1TB storage expansion card
+    extras_tax_rate: 0.10        # 10% tax on extras for non-US/CA countries
+  }.freeze
 
   def perform(user_id)
     user = User.find_by(id: user_id)
@@ -200,6 +439,10 @@ class SyncUserToAirtableJob < ApplicationJob
     expansion_card_counts = expansion_cards_for_user(user)
     fields[FIELD_IDS[:normal_expansion_cards]] = expansion_card_counts[:normal]
     fields[FIELD_IDS[:fancy_expansion_cards]] = expansion_card_counts[:fancy]
+
+    # Express fulfillment amount (Framework 12 users only)
+    express_amount = express_fulfillment_amount_for_user(user)
+    fields[FIELD_IDS[:express_fulfillment_amount]] = express_amount if express_amount
 
     fields
   end
@@ -437,6 +680,230 @@ class SyncUserToAirtableJob < ApplicationJob
       normal: normal_count,
       fancy: fancy_expansion_cards
     }
+  end
+
+  def express_fulfillment_amount_for_user(user)
+    return nil unless user.main_device == "framework_12"
+
+    address = user.address
+    return nil if address.nil?
+
+    country_name = address.human_country || address.country
+    return nil if country_name.blank?
+
+    country_code = normalize_country(country_name)
+    unless country_code && FRAMEWORK_SHIPPING_COUNTRIES.include?(country_code)
+      Rails.logger.warn "[SyncUserToAirtableJob] User #{user.id}: country '#{country_name}' not in Framework shipping countries"
+      return nil
+    end
+
+    # Get currency and regional device pricing for this country
+    currency = currency_for_country(country_code)
+    device_pricing = REGIONAL_DEVICE_PRICING[currency]
+
+    unless device_pricing
+      Rails.logger.warn "[SyncUserToAirtableJob] User #{user.id}: no pricing data for currency '#{currency}'"
+      return nil
+    end
+
+    # Get live exchange rate (cached for 24 hours, falls back to static rates if API fails)
+    exchange_rate = get_exchange_rate(currency)
+
+    has_fw13_upgrade = user_has_purchase?(user, "framework_13_upgrade")
+
+    # === REGIONAL PRICING (converted to USD) ===
+    # Base laptop cost (i3) - regional, convert to USD
+    base_cost_usd = device_pricing[:base_laptop_i3] * exchange_rate
+
+    # CPU and device upgrades - regional, convert to USD
+    device_upgrades_usd = device_upgrade_cost_for_user(user, device_pricing, exchange_rate)
+
+    # === STATIC USD PRICING ===
+    # SSD cost based on tier (static USD, with FW13 discount)
+    ssd_cost_usd = ssd_cost_for_user(user, has_fw13_upgrade)
+
+    # RAM cost (static USD: $80 per 8GB upgrade)
+    ram_count = user_purchase_count(user, "ram_12") + user_purchase_count(user, "ram_13")
+    ram_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
+
+    # Charger always included (static USD: $35)
+    charger_cost_usd = STATIC_USD_PRICING[:charger]
+
+    # Fancy expansion cards (static USD: $10 each)
+    expansion_counts = expansion_cards_for_user(user)
+    fancy_cards_cost_usd = expansion_counts[:fancy] * STATIC_USD_PRICING[:fancy_card]
+
+    # Fancy customization options (static USD: $10 each)
+    fancy_customization_count = user_purchase_count(user, "fancy_customization_option")
+    fancy_customization_cost_usd = fancy_customization_count * STATIC_USD_PRICING[:fancy_customization]
+
+    # Storage expansion cards (static USD)
+    storage_card_250gb_count = user_purchase_count(user, "storage_expansion_card_12") +
+                               user_purchase_count(user, "storage_expansion_card_13")
+    storage_card_1tb_count = user_purchase_count(user, "big_storage_expansion_card_12") +
+                             user_purchase_count(user, "big_storage_expansion_card_13")
+    storage_cards_cost_usd = (storage_card_250gb_count * STATIC_USD_PRICING[:storage_card_250gb]) +
+                             (storage_card_1tb_count * STATIC_USD_PRICING[:storage_card_1tb])
+
+    # USB expansion cards (static USD: $10 each)
+    usb_cards_count = user_purchase_count(user, "expansion_card_12") +
+                      user_purchase_count(user, "expansion_card_13")
+    usb_cards_cost_usd = usb_cards_count * STATIC_USD_PRICING[:usb_card]
+
+    # Calculate subtotal in USD (pre-tax)
+    subtotal_usd = base_cost_usd + device_upgrades_usd + ssd_cost_usd + ram_cost_usd +
+                   charger_cost_usd + fancy_cards_cost_usd + fancy_customization_cost_usd +
+                   storage_cards_cost_usd + usb_cards_cost_usd
+
+    # Apply tax based on country (on USD subtotal)
+    total_usd = apply_tax_usd(subtotal_usd, base_cost_usd, country_code, address.state)
+
+    total_usd.round(1)
+  end
+
+  def currency_for_country(country_code)
+    CURRENCY_REGIONS.each do |currency, countries|
+      return currency if countries.include?(country_code)
+    end
+    "USD" # Default fallback
+  end
+
+  def get_exchange_rate(currency)
+    return 1.0 if currency == "USD"
+
+    rates = fetch_exchange_rates
+    return FALLBACK_EXCHANGE_RATES[currency] || 1.0 unless rates
+
+    # API returns rates FROM USD, we need rate TO USD (inverse)
+    # e.g., if 1 USD = 1.35 CAD, then 1 CAD = 1/1.35 = 0.74 USD
+    rate_from_usd = rates[currency]
+    if rate_from_usd && rate_from_usd > 0
+      (1.0 / rate_from_usd).round(6)
+    else
+      FALLBACK_EXCHANGE_RATES[currency] || 1.0
+    end
+  end
+
+  def fetch_exchange_rates
+    Rails.cache.fetch(EXCHANGE_RATE_CACHE_KEY, expires_in: EXCHANGE_RATE_CACHE_DURATION) do
+      fetch_exchange_rates_from_api
+    end
+  rescue => e
+    Rails.logger.warn "[SyncUserToAirtableJob] Cache error fetching exchange rates: #{e.message}"
+    fetch_exchange_rates_from_api
+  end
+
+  def fetch_exchange_rates_from_api
+    require "net/http"
+    require "json"
+
+    uri = URI(EXCHANGE_RATE_API_URL)
+    response = Net::HTTP.get_response(uri)
+
+    if response.is_a?(Net::HTTPSuccess)
+      data = JSON.parse(response.body)
+      rates = data["rates"]
+      Rails.logger.info "[SyncUserToAirtableJob] Fetched live exchange rates from API"
+      rates
+    else
+      Rails.logger.warn "[SyncUserToAirtableJob] Exchange rate API returned #{response.code}, using fallback rates"
+      nil
+    end
+  rescue => e
+    Rails.logger.warn "[SyncUserToAirtableJob] Failed to fetch exchange rates: #{e.message}, using fallback rates"
+    nil
+  end
+
+  def device_upgrade_cost_for_user(user, device_pricing, exchange_rate)
+    cost_local = 0
+
+    # cpu_12: i3 -> i5 upgrade
+    if user_has_purchase?(user, "cpu_12")
+      cost_local += device_pricing[:cpu_upgrade_i5]
+    end
+
+    # framework_13_upgrade: FW12 -> FW13 mainboard
+    if user_has_purchase?(user, "framework_13_upgrade")
+      cost_local += device_pricing[:framework_13]
+    end
+
+    # cpu2_12: i5 -> Ultra 5 125H (requires FW13)
+    if user_has_purchase?(user, "cpu2_12")
+      cost_local += device_pricing[:cpu_upgrade_ultra5]
+    end
+
+    # cpu3_12: Ultra 5 -> Ryzen AI 5 340 (requires cpu2_12)
+    if user_has_purchase?(user, "cpu3_12")
+      cost_local += device_pricing[:cpu_upgrade_ryzen_ai5]
+    end
+
+    # Convert to USD
+    cost_local * exchange_rate
+  end
+
+  def ssd_cost_for_user(user, has_fw13_upgrade)
+    ssd_tier = user_ssd_tier(user)
+
+    case ssd_tier
+    when :ssd_2tb
+      has_fw13_upgrade ? STATIC_USD_PRICING[:ssd_2tb_fw13] : STATIC_USD_PRICING[:ssd_2tb]
+    when :ssd_1tb
+      STATIC_USD_PRICING[:ssd_1tb]
+    else
+      has_fw13_upgrade ? STATIC_USD_PRICING[:ssd_500gb_fw13] : STATIC_USD_PRICING[:ssd_500gb]
+    end
+  end
+
+  def user_ssd_tier(user)
+    if user_has_purchase?(user, "ssd_2tb_12") || user_has_purchase?(user, "ssd_2tb_13")
+      :ssd_2tb
+    elsif user_has_purchase?(user, "ssd_12") || user_has_purchase?(user, "ssd_13")
+      :ssd_1tb
+    else
+      :ssd_500gb
+    end
+  end
+
+  def normalize_country(country_name)
+    return nil if country_name.blank?
+    normalized = country_name.to_s.strip.downcase
+    COUNTRY_CODE_MAP[normalized] || (FRAMEWORK_SHIPPING_COUNTRIES.include?(country_name.upcase) ? country_name.upcase : nil)
+  end
+
+  def normalize_us_state(state_name)
+    return nil if state_name.blank?
+    normalized = state_name.to_s.strip.downcase
+    US_STATE_MAP[normalized] || (US_STATE_TAX_RATES.key?(state_name.upcase) ? state_name.upcase : nil)
+  end
+
+  def normalize_ca_province(province_name)
+    return nil if province_name.blank?
+    normalized = province_name.to_s.strip.downcase
+    CANADA_PROVINCE_MAP[normalized] || (CANADA_PROVINCE_TAX_RATES.key?(province_name.upcase) ? province_name.upcase : nil)
+  end
+
+  def apply_tax_usd(subtotal_usd, base_cost_usd, country_code, state_or_province)
+    extras_usd = subtotal_usd - base_cost_usd
+
+    case country_code
+    when "US"
+      state_code = normalize_us_state(state_or_province)
+      tax_rate = US_STATE_TAX_RATES[state_code] || 0.0
+      if state_code.nil? && state_or_province.present?
+        Rails.logger.warn "[SyncUserToAirtableJob] Unknown US state '#{state_or_province}', using 0% tax"
+      end
+      subtotal_usd * (1 + tax_rate)
+    when "CA"
+      province_code = normalize_ca_province(state_or_province)
+      tax_rate = CANADA_PROVINCE_TAX_RATES[province_code] || 0.05
+      if province_code.nil? && state_or_province.present?
+        Rails.logger.warn "[SyncUserToAirtableJob] Unknown CA province '#{state_or_province}', using 5% GST"
+      end
+      subtotal_usd * (1 + tax_rate)
+    else
+      # Non-US/CA: base device is tax-free, +10% on extras only
+      base_cost_usd + (extras_usd * (1 + STATIC_USD_PRICING[:extras_tax_rate]))
+    end
   end
 
   def with_rate_limit_retry(max_attempts: 6, base_sleep: 1.0, jitter: 0.5, operation: nil)

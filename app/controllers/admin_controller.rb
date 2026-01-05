@@ -2521,7 +2521,8 @@ class AdminController < ApplicationController
     fw12_ram_distribution = Hash.new(0)
     fw12_user_ids_us.each do |user_id|
       base_ram = 8
-      ram_upgrades = ShopPurchase.where(user_id: user_id, item_name: "ram_12").count
+      ram_upgrades = ShopPurchase.where(user_id: user_id)
+        .where("item_name IN (?, ?)", "ram_12", "+8GB RAM").count
       total_ram = base_ram + (ram_upgrades * 8)
       fw12_ram_distribution[total_ram] += 1
     end
@@ -2530,7 +2531,8 @@ class AdminController < ApplicationController
     fw13_ram_distribution = Hash.new(0)
     fw13_user_ids_us.each do |user_id|
       base_ram = 8
-      ram_upgrades = ShopPurchase.where(user_id: user_id, item_name: "ram_13").count
+      ram_upgrades = ShopPurchase.where(user_id: user_id)
+        .where("item_name IN (?, ?)", "ram_13", "+8GB RAM").count
       total_ram = base_ram + (ram_upgrades * 8)
       fw13_ram_distribution[total_ram] += 1
     end
@@ -2539,7 +2541,8 @@ class AdminController < ApplicationController
     fw12_to_13_ram_distribution = Hash.new(0)
     fw12_upgraded_to_13_user_ids_us.each do |user_id|
       base_ram = 8
-      ram_upgrades = ShopPurchase.where(user_id: user_id, item_name: "ram_13").count
+      ram_upgrades = ShopPurchase.where(user_id: user_id)
+        .where("item_name IN (?, ?)", "ram_13", "+8GB RAM").count
       total_ram = base_ram + (ram_upgrades * 8)
       fw12_to_13_ram_distribution[total_ram] += 1
     end
@@ -2548,7 +2551,8 @@ class AdminController < ApplicationController
     fw12_to_16_ram_distribution = Hash.new(0)
     fw12_upgraded_to_16_user_ids_us.each do |user_id|
       base_ram = 8
-      ram_upgrades = ShopPurchase.where(user_id: user_id, item_name: "ram_13").count
+      ram_upgrades = ShopPurchase.where(user_id: user_id)
+        .where("item_name IN (?, ?)", "ram_13", "+8GB RAM").count
       total_ram = base_ram + (ram_upgrades * 8)
       fw12_to_16_ram_distribution[total_ram] += 1
     end
