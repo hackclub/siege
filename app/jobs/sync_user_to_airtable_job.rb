@@ -281,84 +281,108 @@ class SyncUserToAirtableJob < ApplicationJob
       cpu_upgrade_i5: 150,        # cpu_12: i3 -> i5-1334U ($699 - $549)
       framework_13: 350,          # framework_13_upgrade: FW12 -> FW13 mainboard
       cpu_upgrade_ultra5: 200,    # cpu2_12: i5 -> Ultra 5 125H
-      cpu_upgrade_ryzen_ai5: 300  # cpu3_12: Ultra 5 -> Ryzen AI 5 340
+      cpu_upgrade_ryzen_ai5: 300, # cpu3_12: Ultra 5 -> Ryzen AI 5 340
+      stylus: 59,                 # Framework Stylus ($59)
+      display_28k: 130            # 2.8K Display upgrade ($899 - $769 from FW13 7040 config)
     },
     "EUR" => {
       base_laptop_i3: 569,
       cpu_upgrade_i5: 170,        # €739 - €569
       framework_13: 400,
       cpu_upgrade_ultra5: 230,
-      cpu_upgrade_ryzen_ai5: 345
+      cpu_upgrade_ryzen_ai5: 345,
+      stylus: 65,                 # Estimated from USD price
+      display_28k: 140            # €1,049 - €909 from FW13 AMD 7040 configurator
     },
     "GBP" => {
       base_laptop_i3: 499,
       cpu_upgrade_i5: 150,        # £649 - £499
       framework_13: 350,
       cpu_upgrade_ultra5: 200,
-      cpu_upgrade_ryzen_ai5: 300
+      cpu_upgrade_ryzen_ai5: 300,
+      stylus: 55,                 # Estimated from USD price
+      display_28k: 130            # £899 - £769 from FW13 AMD 7040 configurator
     },
     "CAD" => {
       base_laptop_i3: 719,
       cpu_upgrade_i5: 220,        # $939 - $719
       framework_13: 460,
       cpu_upgrade_ultra5: 260,
-      cpu_upgrade_ryzen_ai5: 395
+      cpu_upgrade_ryzen_ai5: 395,
+      stylus: 79,                 # Estimated from USD price
+      display_28k: 180            # $1,269 - $1,089 from FW13 AMD 7040 configurator
     },
     "AUD" => {
       base_laptop_i3: 909,
       cpu_upgrade_i5: 280,        # $1189 - $909
       framework_13: 580,
       cpu_upgrade_ultra5: 330,
-      cpu_upgrade_ryzen_ai5: 500
+      cpu_upgrade_ryzen_ai5: 500,
+      stylus: 99,                 # Estimated from USD price
+      display_28k: 260            # $1,569 - $1,309 from FW13 AMD 7040 configurator
     },
     "TWD" => {
       base_laptop_i3: 17900,
       cpu_upgrade_i5: 4900,
       framework_13: 11400,
       cpu_upgrade_ultra5: 6500,
-      cpu_upgrade_ryzen_ai5: 9800
+      cpu_upgrade_ryzen_ai5: 9800,
+      stylus: 1900,               # Estimated from USD price
+      display_28k: 4500           # $29,700 - $25,200 from FW13 AMD 7040 configurator
     },
     "PLN" => {
       base_laptop_i3: 2479,         # From Framework Poland website
       cpu_upgrade_i5: 750,          # zł3,229 - zł2,479
       framework_13: 830,            # zł4,059 - zł3,229 (FW13 AMD - FW12 i5)
       cpu_upgrade_ultra5: 160,      # zł4,219 - zł4,059 (FW13 Ultra 5 - FW13 AMD)
-      cpu_upgrade_ryzen_ai5: 550    # zł4,769 - zł4,219 (FW13 AI 5 - FW13 Ultra 5)
+      cpu_upgrade_ryzen_ai5: 550,   # zł4,769 - zł4,219 (FW13 AI 5 - FW13 Ultra 5)
+      stylus: 290,                  # From Framework Poland website
+      display_28k: 630              # From Framework Poland configurator
     },
     "DKK" => {
       base_laptop_i3: 4519,         # From Framework Denmark website
       cpu_upgrade_i5: 1350,         # kr5,869 - kr4,519
       framework_13: 1090,           # kr6,959 - kr5,869 (FW13 AMD - FW12 i5)
       cpu_upgrade_ultra5: 360,      # kr7,319 - kr6,959 (FW13 Ultra 5 - FW13 AMD)
-      cpu_upgrade_ryzen_ai5: 840    # kr8,159 - kr7,319 (FW13 AI 5 - FW13 Ultra 5)
+      cpu_upgrade_ryzen_ai5: 840,   # kr8,159 - kr7,319 (FW13 AI 5 - FW13 Ultra 5)
+      stylus: 509,                  # From Framework Denmark website
+      display_28k: 1120             # kr8,079 - kr6,959 from FW13 AMD 7040 configurator
     },
     "SEK" => {
       base_laptop_i3: 6829,         # From Framework Sweden website
       cpu_upgrade_i5: 2040,         # kr8,869 - kr6,829
       framework_13: 1790,           # kr10,659 - kr8,869 (FW13 AMD - FW12 i5)
       cpu_upgrade_ultra5: 480,      # kr11,139 - kr10,659 (FW13 Ultra 5 - FW13 AMD)
-      cpu_upgrade_ryzen_ai5: 1360   # kr12,499 - kr11,139 (FW13 AI 5 - FW13 Ultra 5)
+      cpu_upgrade_ryzen_ai5: 1360,  # kr12,499 - kr11,139 (FW13 AI 5 - FW13 Ultra 5)
+      stylus: 775,                  # From Framework Sweden website
+      display_28k: 1720             # kr12,379 - kr10,659 from FW13 AMD 7040 configurator
     },
     "CZK" => {
       base_laptop_i3: 14490,        # From Framework Czech Republic website
       cpu_upgrade_i5: 4400,         # Kč18,890 - Kč14,490
       framework_13: 3900,           # Kč22,790 - Kč18,890 (FW13 AMD - FW12 i5)
       cpu_upgrade_ultra5: 1000,     # Kč23,790 - Kč22,790 (FW13 Ultra 5 - FW13 AMD)
-      cpu_upgrade_ryzen_ai5: 2600   # Kč26,390 - Kč23,790 (FW13 AI 5 - FW13 Ultra 5)
+      cpu_upgrade_ryzen_ai5: 2600,  # Kč26,390 - Kč23,790 (FW13 AI 5 - FW13 Ultra 5)
+      stylus: 1690,                 # From Framework Czech website
+      display_28k: 3600             # Kč26,390 - Kč22,790 from FW13 AMD 7040 configurator
     },
     "HUF" => {
       base_laptop_i3: 249990,       # From Framework Hungary website
       cpu_upgrade_i5: 70000,        # Ft319,990 - Ft249,990
       framework_13: 60000,          # Ft379,990 - Ft319,990 (FW13 AMD - FW12 i5)
       cpu_upgrade_ultra5: 20000,    # Ft399,990 - Ft379,990 (FW13 Ultra 5 - FW13 AMD)
-      cpu_upgrade_ryzen_ai5: 45000  # Ft444,990 - Ft399,990 (FW13 AI 5 - FW13 Ultra 5)
+      cpu_upgrade_ryzen_ai5: 45000, # Ft444,990 - Ft399,990 (FW13 AI 5 - FW13 Ultra 5)
+      stylus: 27690,                # From Framework Hungary website
+      display_28k: 60000            # Ft439,990 - Ft379,990 from FW13 AMD 7040 configurator
     },
     "RON" => {
       base_laptop_i3: 2849,         # From Framework Romania website
       cpu_upgrade_i5: 850,          # lei3,699 - lei2,849
       framework_13: 780,            # lei4,479 - lei3,699 (FW13 AMD - FW12 i5)
       cpu_upgrade_ultra5: 190,      # lei4,669 - lei4,479 (FW13 Ultra 5 - FW13 AMD)
-      cpu_upgrade_ryzen_ai5: 580    # lei5,249 - lei4,669 (FW13 AI 5 - FW13 Ultra 5)
+      cpu_upgrade_ryzen_ai5: 580,   # lei5,249 - lei4,669 (FW13 AI 5 - FW13 Ultra 5)
+      stylus: 325,                  # From Framework Romania website
+      display_28k: 710              # lei5,189 - lei4,479 from FW13 AMD 7040 configurator
     }
   }.freeze
 
@@ -934,6 +958,16 @@ class SyncUserToAirtableJob < ApplicationJob
     # cpu3_12: Ultra 5 -> Ryzen AI 5 340 (requires cpu2_12)
     if user_has_purchase?(user, "cpu3_12")
       cost_local += device_pricing[:cpu_upgrade_ryzen_ai5]
+    end
+
+    # stylus_12: Framework Stylus
+    if user_has_purchase?(user, "stylus_12")
+      cost_local += device_pricing[:stylus]
+    end
+
+    # display_2k8_12: 2.8K Display upgrade (requires FW13)
+    if user_has_purchase?(user, "display_2k8_12")
+      cost_local += device_pricing[:display_28k]
     end
 
     # Convert to USD
