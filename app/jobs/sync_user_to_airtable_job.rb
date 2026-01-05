@@ -601,12 +601,23 @@ class SyncUserToAirtableJob < ApplicationJob
     result
   end
 
-  # Count purchases for an item by ID (also checks title for legacy)
+  # Count purchases for an item by ID (falls back to title for legacy)
   def user_purchase_count(user, item_id)
+    count = user.shop_purchases.where(item_name: item_id).count
+    return count if count > 0
+
     lookups = tech_tree_lookups
     title = lookups[:id_to_title][item_id]
-    search_names = [item_id, title].compact
-    user.shop_purchases.where(item_name: search_names).count
+    return 0 if title.blank?
+
+    user.shop_purchases.where(item_name: title).count
+  end
+
+  # Count purchases for multiple item IDs that share the same title (e.g., ram_12/ram_13 both have "+8GB RAM")
+  # Handles mixed storage: some by ID, some by title - counts all unique matches
+  def user_purchase_count_for_items(user, item_ids, shared_title)
+    all_names = item_ids + [shared_title]
+    user.shop_purchases.where(item_name: all_names).count
   end
 
   def extract_upgrade_item_ids(tech_tree_data)
@@ -753,7 +764,8 @@ class SyncUserToAirtableJob < ApplicationJob
     ssd_cost_usd = ssd_cost_for_user(user, has_fw13_upgrade)
 
     # RAM cost (static USD: $80 per 8GB upgrade)
-    ram_count = user_purchase_count(user, "ram_12") + user_purchase_count(user, "ram_13")
+    # Count by ID first, then fall back to title for legacy (avoiding double-count)
+    ram_count = user_purchase_count_for_items(user, ["ram_12", "ram_13"], "+8GB RAM")
     ram_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
 
     # Charger always included (static USD: $35)
@@ -768,16 +780,19 @@ class SyncUserToAirtableJob < ApplicationJob
     fancy_customization_cost_usd = fancy_customization_count * STATIC_USD_PRICING[:fancy_customization]
 
     # Storage expansion cards (static USD)
-    storage_card_250gb_count = user_purchase_count(user, "storage_expansion_card_12") +
-                               user_purchase_count(user, "storage_expansion_card_13")
-    storage_card_1tb_count = user_purchase_count(user, "big_storage_expansion_card_12") +
-                             user_purchase_count(user, "big_storage_expansion_card_13")
+    storage_card_250gb_count = user_purchase_count_for_items(
+      user, ["storage_expansion_card_12", "storage_expansion_card_13"], "250GB Storage Expansion Card"
+    )
+    storage_card_1tb_count = user_purchase_count_for_items(
+      user, ["big_storage_expansion_card_12", "big_storage_expansion_card_13"], "1TB Storage Expansion Card"
+    )
     storage_cards_cost_usd = (storage_card_250gb_count * STATIC_USD_PRICING[:storage_card_250gb]) +
                              (storage_card_1tb_count * STATIC_USD_PRICING[:storage_card_1tb])
 
     # USB expansion cards (static USD: $10 each)
-    usb_cards_count = user_purchase_count(user, "expansion_card_12") +
-                      user_purchase_count(user, "expansion_card_13")
+    usb_cards_count = user_purchase_count_for_items(
+      user, ["expansion_card_12", "expansion_card_13"], "USB Expansion Card"
+    )
     usb_cards_cost_usd = usb_cards_count * STATIC_USD_PRICING[:usb_card]
 
     # Calculate subtotal in USD (pre-tax)
