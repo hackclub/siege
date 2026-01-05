@@ -130,28 +130,31 @@ class SyncUserToAirtableJob < ApplicationJob
   }.freeze
 
   # US state sales tax rates (2025 estimates)
+  # Combined state + average local sales tax rates (Tax Foundation, July 2025)
+  # https://taxfoundation.org/data/all/state/sales-tax-rates/
   US_STATE_TAX_RATES = {
-    "AL" => 0.04, "AK" => 0.0, "AZ" => 0.056, "AR" => 0.065, "CA" => 0.0725,
-    "CO" => 0.029, "CT" => 0.0635, "DE" => 0.0, "FL" => 0.06, "GA" => 0.04,
-    "HI" => 0.04, "ID" => 0.06, "IL" => 0.0625, "IN" => 0.07, "IA" => 0.06,
-    "KS" => 0.065, "KY" => 0.06, "LA" => 0.0445, "ME" => 0.055, "MD" => 0.06,
-    "MA" => 0.0625, "MI" => 0.06, "MN" => 0.06875, "MS" => 0.07, "MO" => 0.04225,
-    "MT" => 0.0, "NE" => 0.055, "NV" => 0.0685, "NH" => 0.0, "NJ" => 0.06625,
-    "NM" => 0.05125, "NY" => 0.04, "NC" => 0.0475, "ND" => 0.05, "OH" => 0.0575,
-    "OK" => 0.045, "OR" => 0.0, "PA" => 0.06, "RI" => 0.07, "SC" => 0.06,
-    "SD" => 0.045, "TN" => 0.07, "TX" => 0.0625, "UT" => 0.0485, "VT" => 0.06,
-    "VA" => 0.053, "WA" => 0.065, "WV" => 0.06, "WI" => 0.05, "WY" => 0.04,
+    "AL" => 0.0944, "AK" => 0.0182, "AZ" => 0.0852, "AR" => 0.0948, "CA" => 0.0898,
+    "CO" => 0.0786, "CT" => 0.0635, "DE" => 0.0, "FL" => 0.0702, "GA" => 0.0744,
+    "HI" => 0.045, "ID" => 0.0603, "IL" => 0.0892, "IN" => 0.07, "IA" => 0.0694,
+    "KS" => 0.0878, "KY" => 0.06, "LA" => 0.1011, "ME" => 0.055, "MD" => 0.06,
+    "MA" => 0.0625, "MI" => 0.06, "MN" => 0.0813, "MS" => 0.0706, "MO" => 0.0841,
+    "MT" => 0.0, "NE" => 0.0697, "NV" => 0.0824, "NH" => 0.0, "NJ" => 0.066,
+    "NM" => 0.0763, "NY" => 0.0853, "NC" => 0.07, "ND" => 0.0705, "OH" => 0.0723,
+    "OK" => 0.0901, "OR" => 0.0, "PA" => 0.0634, "RI" => 0.07, "SC" => 0.0749,
+    "SD" => 0.0611, "TN" => 0.0961, "TX" => 0.082, "UT" => 0.0742, "VT" => 0.0639,
+    "VA" => 0.0577, "WA" => 0.0947, "WV" => 0.0658, "WI" => 0.0572, "WY" => 0.0556,
     "DC" => 0.06
   }.freeze
 
   # Canadian province/territory tax rates (GST + PST/HST combined)
+  # https://www.taxtips.ca/salestaxes/sales-tax-rates-2025.htm
   CANADA_PROVINCE_TAX_RATES = {
     "AB" => 0.05,   # Alberta: GST only
     "BC" => 0.12,   # British Columbia: GST 5% + PST 7%
-    "MB" => 0.12,   # Manitoba: GST 5% + PST 7%
+    "MB" => 0.12,   # Manitoba: GST 5% + RST 7%
     "NB" => 0.15,   # New Brunswick: HST 15%
     "NL" => 0.15,   # Newfoundland: HST 15%
-    "NS" => 0.15,   # Nova Scotia: HST 15%
+    "NS" => 0.14,   # Nova Scotia: HST 14% (reduced from 15% on April 1, 2025)
     "NT" => 0.05,   # Northwest Territories: GST only
     "NU" => 0.05,   # Nunavut: GST only
     "ON" => 0.13,   # Ontario: HST 13%
