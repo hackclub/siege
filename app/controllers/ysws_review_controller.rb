@@ -124,17 +124,15 @@ class YswsReviewController < ApplicationController
         end
       end
 
-      if current_user&.can_access_fraud_dashboard?
-        @fraud_status_filter = params[:fraud_status].presence || "good_and_unchecked"
-        fraud_status_filter = @fraud_status_filter
+      @fraud_status_filter = params[:fraud_status].presence || "good_and_unchecked"
+      fraud_status_filter = @fraud_status_filter
 
-        @user_data = @user_data.select do |user_id, data|
-          case fraud_status_filter
-          when "unchecked", "sus", "fraud", "good" then data[:project]&.fraud_status == fraud_status_filter
-          when "good_and_unchecked" then data[:project]&.fraud_status.in?(["good", "unchecked"])
-          when "all" then true
-          else true
-          end
+      @user_data = @user_data.select do |user_id, data|
+        case fraud_status_filter
+        when "unchecked", "sus", "fraud", "good" then data[:project]&.fraud_status == fraud_status_filter
+        when "good_and_unchecked" then data[:project]&.fraud_status.in?(["good", "unchecked"])
+        when "all" then true
+        else true
         end
       end
 
