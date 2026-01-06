@@ -282,7 +282,7 @@ class SyncUserToAirtableJob < ApplicationJob
     "USD" => {
       base_laptop_i3: 549,        # Framework 12 base (i3-1315U)
       cpu_upgrade_i5: 150,        # cpu_12: i3 -> i5-1334U ($699 - $549)
-      framework_13: 350,          # framework_13_upgrade: FW12 -> FW13 mainboard
+      framework_13: 70,           # framework_13_upgrade: FW13 AMD 7640U ($769) - FW12 i5 ($699)
       cpu_upgrade_ultra5: 200,    # cpu2_12: i5 -> Ultra 5 125H
       cpu_upgrade_ryzen_ai5: 300, # cpu3_12: Ultra 5 -> Ryzen AI 5 340
       stylus: 59,                 # Framework Stylus ($59)
@@ -290,8 +290,8 @@ class SyncUserToAirtableJob < ApplicationJob
     },
     "EUR" => {
       base_laptop_i3: 569,
-      cpu_upgrade_i5: 170,        # €739 - €569
-      framework_13: 400,
+      cpu_upgrade_i5: 170,        # €739 - €569 (FW12 i5 vs FW12 i3)
+      framework_13: 170,          # €909 - €739 (FW13 AMD 7640U vs FW12 i5)
       cpu_upgrade_ultra5: 230,
       cpu_upgrade_ryzen_ai5: 345,
       stylus: 65,                 # Estimated from USD price
@@ -299,8 +299,8 @@ class SyncUserToAirtableJob < ApplicationJob
     },
     "GBP" => {
       base_laptop_i3: 499,
-      cpu_upgrade_i5: 150,        # £649 - £499
-      framework_13: 350,
+      cpu_upgrade_i5: 150,        # £649 - £499 (FW12 i5 vs FW12 i3)
+      framework_13: 120,          # £769 - £649 (FW13 AMD 7640U vs FW12 i5)
       cpu_upgrade_ultra5: 200,
       cpu_upgrade_ryzen_ai5: 300,
       stylus: 55,                 # Estimated from USD price
@@ -308,8 +308,8 @@ class SyncUserToAirtableJob < ApplicationJob
     },
     "CAD" => {
       base_laptop_i3: 719,
-      cpu_upgrade_i5: 220,        # $939 - $719
-      framework_13: 460,
+      cpu_upgrade_i5: 220,        # $939 - $719 (FW12 i5 vs FW12 i3)
+      framework_13: 150,          # $1,089 - $939 (FW13 AMD 7640U vs FW12 i5)
       cpu_upgrade_ultra5: 260,
       cpu_upgrade_ryzen_ai5: 395,
       stylus: 79,                 # Estimated from USD price
@@ -317,20 +317,20 @@ class SyncUserToAirtableJob < ApplicationJob
     },
     "AUD" => {
       base_laptop_i3: 909,
-      cpu_upgrade_i5: 280,        # $1189 - $909
-      framework_13: 580,
+      cpu_upgrade_i5: 280,        # $1,189 - $909 (FW12 i5 vs FW12 i3)
+      framework_13: 120,          # $1,309 - $1,189 (FW13 AMD 7640U vs FW12 i5)
       cpu_upgrade_ultra5: 330,
       cpu_upgrade_ryzen_ai5: 500,
       stylus: 99,                 # Estimated from USD price
       display_28k: 260            # $1,569 - $1,309 from FW13 AMD 7040 configurator
     },
     "TWD" => {
-      base_laptop_i3: 17900,
-      cpu_upgrade_i5: 4900,
-      framework_13: 11400,
+      base_laptop_i3: 16800,      # From Framework Taiwan website
+      cpu_upgrade_i5: 5200,       # $22,000 - $16,800 (FW12 i5 vs FW12 i3)
+      framework_13: 3200,         # $25,200 - $22,000 (FW13 AMD 7640U vs FW12 i5)
       cpu_upgrade_ultra5: 6500,
       cpu_upgrade_ryzen_ai5: 9800,
-      stylus: 1900,               # Estimated from USD price
+      stylus: 1920,               # From Framework Taiwan website
       display_28k: 4500           # $29,700 - $25,200 from FW13 AMD 7040 configurator
     },
     "PLN" => {
@@ -397,14 +397,17 @@ class SyncUserToAirtableJob < ApplicationJob
     ssd_1tb: 135,                # 1TB upgrade (no FW13 discount)
     ssd_2tb: 270,                # 2TB upgrade
     ssd_2tb_fw13: 230,           # 2TB upgrade if has FW13 upgrade
-    ram_8gb: 80,                 # Per 8GB RAM purchase
+    base_ram_8gb: 80,            # Base 8GB RAM (not included in base laptop)
+    ram_8gb: 80,                 # Per 8GB RAM upgrade purchase
     charger: 35,                 # Charger (always included)
-    fancy_card: 10,              # Per fancy expansion card
+    normal_card: 11,             # Per normal expansion card
+    fancy_card: 25,              # Per fancy expansion card
     fancy_customization: 10,     # Per fancy customization option
-    usb_card: 10,                # Per USB expansion card
     storage_card_250gb: 45,      # 250GB storage expansion card
     storage_card_1tb: 125,       # 1TB storage expansion card
-    extras_tax_rate: 0.10        # 10% tax on extras for non-US/CA countries
+    extras_tax_rate: 0.10,       # 10% tax on extras for non-US/CA/UK countries
+    uk_tax_rate: 0.15,           # 15% tax on extras for UK
+    static_extra: 15             # Static $15 extra added to final total
   }.freeze
 
   def perform(user_id)
@@ -858,21 +861,25 @@ class SyncUserToAirtableJob < ApplicationJob
     # SSD cost based on tier (static USD, with FW13 discount)
     ssd_cost_usd = ssd_cost_for_user(user, has_fw13_upgrade)
 
-    # RAM cost (static USD: $80 per 8GB upgrade)
+    # Base RAM cost (static USD: $80 for base 8GB, not included in base laptop)
+    base_ram_cost_usd = STATIC_USD_PRICING[:base_ram_8gb]
+
+    # RAM upgrade cost (static USD: $80 per 8GB upgrade)
     # Count by ID first, then fall back to title for legacy (avoiding double-count)
     ram_count = user_purchase_count_for_items(user, ["ram_12", "ram_13"], "+8GB RAM")
     # US users get free RAM for 16GB (1 upgrade) or 32GB (3 upgrades)
     if country_code == "US" && (ram_count == 1 || ram_count == 3)
-      ram_cost_usd = 0
+      ram_upgrade_cost_usd = 0
     else
-      ram_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
+      ram_upgrade_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
     end
 
     # Charger always included (static USD: $35)
     charger_cost_usd = STATIC_USD_PRICING[:charger]
 
-    # Fancy expansion cards (static USD: $10 each)
+    # Expansion cards (static USD: normal $10 each, fancy $20 each)
     expansion_counts = expansion_cards_for_user(user)
+    normal_cards_cost_usd = expansion_counts[:normal] * STATIC_USD_PRICING[:normal_card]
     fancy_cards_cost_usd = expansion_counts[:fancy] * STATIC_USD_PRICING[:fancy_card]
 
     # Fancy customization options (static USD: $10 each)
@@ -889,19 +896,17 @@ class SyncUserToAirtableJob < ApplicationJob
     storage_cards_cost_usd = (storage_card_250gb_count * STATIC_USD_PRICING[:storage_card_250gb]) +
                              (storage_card_1tb_count * STATIC_USD_PRICING[:storage_card_1tb])
 
-    # USB expansion cards (static USD: $10 each)
-    usb_cards_count = user_purchase_count_for_items(
-      user, ["expansion_card_12", "expansion_card_13"], "USB Expansion Card"
-    )
-    usb_cards_cost_usd = usb_cards_count * STATIC_USD_PRICING[:usb_card]
-
     # Calculate subtotal in USD (pre-tax)
-    subtotal_usd = base_cost_usd + device_upgrades_usd + ssd_cost_usd + ram_cost_usd +
-                   charger_cost_usd + fancy_cards_cost_usd + fancy_customization_cost_usd +
-                   storage_cards_cost_usd + usb_cards_cost_usd
+    subtotal_usd = base_cost_usd + device_upgrades_usd + ssd_cost_usd +
+                   base_ram_cost_usd + ram_upgrade_cost_usd +
+                   charger_cost_usd + normal_cards_cost_usd + fancy_cards_cost_usd +
+                   fancy_customization_cost_usd + storage_cards_cost_usd
 
     # Apply tax based on country (on USD subtotal)
     total_usd = apply_tax_usd(subtotal_usd, base_cost_usd, country_code, address.state)
+
+    # Add static $15 extra
+    total_usd += STATIC_USD_PRICING[:static_extra]
 
     total_usd.round(2)
   end
@@ -1057,8 +1062,11 @@ class SyncUserToAirtableJob < ApplicationJob
         Rails.logger.warn "[SyncUserToAirtableJob] Unknown CA province '#{state_or_province}', using 5% GST"
       end
       subtotal_usd * (1 + tax_rate)
+    when "GB"
+      # UK: base device is tax-free, +15% on extras only
+      base_cost_usd + (extras_usd * (1 + STATIC_USD_PRICING[:uk_tax_rate]))
     else
-      # Non-US/CA: base device is tax-free, +10% on extras only
+      # Non-US/CA/UK: base device is tax-free, +10% on extras only
       base_cost_usd + (extras_usd * (1 + STATIC_USD_PRICING[:extras_tax_rate]))
     end
   end
