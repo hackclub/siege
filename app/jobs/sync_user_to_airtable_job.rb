@@ -861,16 +861,15 @@ class SyncUserToAirtableJob < ApplicationJob
     # SSD cost based on tier (static USD, with FW13 discount)
     ssd_cost_usd = ssd_cost_for_user(user, has_fw13_upgrade)
 
-    # Base RAM cost (static USD: $80 for base 8GB, not included in base laptop)
-    base_ram_cost_usd = STATIC_USD_PRICING[:base_ram_8gb]
-
-    # RAM upgrade cost (static USD: $80 per 8GB upgrade)
+    # RAM cost (static USD: $80 for base 8GB + $80 per upgrade)
     # Count by ID first, then fall back to title for legacy (avoiding double-count)
     ram_count = user_purchase_count_for_items(user, ["ram_12", "ram_13"], "+8GB RAM")
-    # US users get free RAM for 16GB (1 upgrade) or 32GB (3 upgrades)
+    # US users get free RAM (base + upgrades) for 16GB (1 upgrade) or 32GB (3 upgrades)
     if country_code == "US" && (ram_count == 1 || ram_count == 3)
+      base_ram_cost_usd = 0
       ram_upgrade_cost_usd = 0
     else
+      base_ram_cost_usd = STATIC_USD_PRICING[:base_ram_8gb]
       ram_upgrade_cost_usd = ram_count * STATIC_USD_PRICING[:ram_8gb]
     end
 
