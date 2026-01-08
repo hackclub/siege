@@ -867,6 +867,13 @@
 
     document.getElementById('squash-justification').value = combinedJustification;
 
+    const descriptions = allRecords
+      .filter(r => r.description)
+      .map(r => r.description.trim());
+
+    const combinedDescription = descriptions.join('\n\n');
+    document.getElementById('squash-description').value = combinedDescription;
+
     document.querySelectorAll('.duplicate-item').forEach(item => {
       const checkbox = item.querySelector('.duplicate-checkbox');
       if (checkbox && checkbox.checked) {
@@ -894,7 +901,8 @@
       playable_url: document.getElementById('edit-playable-url')?.value || '',
       code_url: document.getElementById('edit-code-url')?.value || '',
       combined_override_hours: document.getElementById('squash-override-hours')?.value || '',
-      combined_justification: document.getElementById('squash-justification')?.value || ''
+      combined_justification: document.getElementById('squash-justification')?.value || '',
+      combined_description: document.getElementById('squash-description')?.value || ''
     };
 
     fetch('/admin/ysws-final-review/squash', {
@@ -1163,6 +1171,12 @@
           <div class="squash-field">
             <label>Combined Justification</label>
             <textarea id="squash-justification" style="min-height: 40px;"></textarea>
+          </div>
+        </div>
+        <div class="squash-row" style="margin-top: 0.5rem;">
+          <div class="squash-field" style="flex: 1;">
+            <label>Combined Description</label>
+            <textarea id="squash-description" style="min-height: 80px;"></textarea>
           </div>
           <button type="button" class="squash-button" onclick="squashAndSave()">🔀 Squash All</button>
         </div>

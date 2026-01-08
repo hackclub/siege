@@ -97,6 +97,7 @@ class YswsFinalReviewController < ApplicationController
     }
     primary_fields["Playable URL"] = params[:playable_url] if params[:playable_url].present?
     primary_fields["Code URL"] = params[:code_url] if params[:code_url].present?
+    primary_fields["Description"] = params[:combined_description] if params[:combined_description].present?
 
     primary_result = update_airtable_record(primary_record_id, primary_fields)
     
