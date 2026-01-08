@@ -188,7 +188,7 @@
     /* Main content area - screenshot, commits, and description */
     .main-content {
       display: grid;
-      grid-template-columns: 1fr 280px 1fr;
+      grid-template-columns: 1fr 1.5fr 0.8fr;
       gap: 1rem;
       margin-bottom: 1rem;
       flex: 1;
@@ -217,8 +217,8 @@
       padding: 0.75rem;
       display: flex;
       flex-direction: column;
-      max-height: 300px;
-      overflow: hidden;
+      max-height: 350px;
+      overflow-y: auto;
     }
 
     .commit-section h3 {
@@ -287,28 +287,41 @@
       margin-bottom: 0.5rem;
     }
 
+    .commit-stats-inline {
+      font-size: 0.65rem;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .commit-stats-inline .additions {
+      color: #16a34a;
+    }
+
+    .commit-stats-inline .deletions {
+      color: #dc2626;
+    }
+
     .description-section {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 0.75rem;
       display: flex;
       flex-direction: column;
+      max-height: 350px;
+      overflow-y: auto;
     }
 
     .description-section h3 {
-      font-size: 0.9rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: #402b20;
       margin-bottom: 0.5rem;
     }
 
     .description-text {
-      background: rgba(64, 43, 32, 0.03);
-      padding: 0.75rem;
-      border-radius: 6px;
       white-space: pre-wrap;
-      font-size: 0.9rem;
-      line-height: 1.5;
-      flex: 1;
-      overflow-y: auto;
-      max-height: 280px;
+      font-size: 0.85rem;
+      line-height: 1.4;
     }
 
     /* Edit section - compact horizontal */
@@ -1156,19 +1169,33 @@
       }
 
       if (data.commits && data.commits.length > 0) {
+        const bumpPattern = /^Bump\s+[\w@\/-]+\s+from\s+[\d.]+\s+to\s+[\d.]+/i;
+        const filteredCommits = data.commits.filter(c => !bumpPattern.test(c.message || ''));
+        const filteredCount = data.commits.length - filteredCommits.length;
+        
         html += '<div class="commit-timeline">';
-        data.commits.slice(0, 30).forEach(commit => {
+        filteredCommits.slice(0, 30).forEach(commit => {
           const date = new Date(commit.date);
           const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
+          let statsHtml = '';
+          if (commit.additions !== null || commit.deletions !== null) {
+            const adds = commit.additions || 0;
+            const dels = commit.deletions || 0;
+            statsHtml = `<span class="commit-stats-inline"><span class="additions">+${adds}</span> <span class="deletions">-${dels}</span></span>`;
+          }
           html += `
             <div class="commit-item" title="${escapeHtml(commit.message || '')}">
               <span class="commit-date">${dateStr}</span>
               <span class="commit-message">${escapeHtml(commit.message || 'No message')}</span>
+              ${statsHtml}
             </div>
           `;
         });
-        if (data.commits.length > 30) {
-          html += `<div class="commit-item" style="color: #6b7280; font-style: italic;">+${data.commits.length - 30} more commits</div>`;
+        if (filteredCommits.length > 30) {
+          html += `<div class="commit-item" style="color: #6b7280; font-style: italic;">+${filteredCommits.length - 30} more commits</div>`;
+        }
+        if (filteredCount > 0) {
+          html += `<div class="commit-item" style="color: #9ca3af; font-style: italic;">(${filteredCount} version bump commits hidden)</div>`;
         }
         html += '</div>';
       } else {

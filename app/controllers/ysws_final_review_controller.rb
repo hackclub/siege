@@ -151,7 +151,7 @@ class YswsFinalReviewController < ApplicationController
     siege_start = Date.parse(Rails.application.credentials.event[:start_date].to_s)
     today = Date.current
     
-    cache_key = "ysws_github_commits_v1:#{owner}:#{repo}:#{siege_start}:#{today}"
+    cache_key = "ysws_github_commits_v2:#{owner}:#{repo}:#{siege_start}:#{today}"
     
     cached_data = Rails.cache.read(cache_key)
     if cached_data
@@ -202,12 +202,29 @@ class YswsFinalReviewController < ApplicationController
         before_siege_count = 0
       end
       
-      formatted_commits = commits.map do |commit|
+      formatted_commits = commits.first(30).map do |commit|
+        stats = nil
+        begin
+          stats_uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits/#{commit['sha']}")
+          stats_request = Net::HTTP::Get.new(stats_uri)
+          headers.each { |k, v| stats_request[k] = v }
+          stats_request['Accept'] = 'application/vnd.github+json'
+          stats_response = http.request(stats_request)
+          if stats_response.is_a?(Net::HTTPSuccess)
+            commit_data = JSON.parse(stats_response.body)
+            stats = commit_data['stats']
+          end
+        rescue
+          # Skip stats on error
+        end
+        
         {
           sha: commit['sha'],
           date: commit.dig('commit', 'author', 'date'),
           message: commit.dig('commit', 'message')&.split("\n")&.first,
-          author: commit.dig('commit', 'author', 'name')
+          author: commit.dig('commit', 'author', 'name'),
+          additions: stats&.dig('additions'),
+          deletions: stats&.dig('deletions')
         }
       end
       
