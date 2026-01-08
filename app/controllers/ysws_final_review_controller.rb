@@ -344,7 +344,7 @@ class YswsFinalReviewController < ApplicationController
 
     fields_param = [
       "First Name", "Last Name", "Email", "Slack Username",
-      "Playable URL", "Code URL", "Hours estimate",
+      "Playable URL", "Code URL", "Hours estimate", "Description",
       "Optional - Override Hours Spent", "Optional - Override Hours Spent Justification",
       "Squashed into", "Created at",
       "Address (Line 1)", "Address (Line 2)", "City", "State / Province", "Country", "ZIP / Postal Code", "Birthday"
@@ -385,6 +385,7 @@ class YswsFinalReviewController < ApplicationController
       playable_url: fields["Playable URL"],
       code_url: fields["Code URL"],
       hours_estimate: fields["Hours estimate"],
+      description: fields["Description"],
       override_hours: fields["Optional - Override Hours Spent"],
       override_justification: fields["Optional - Override Hours Spent Justification"],
       squashed_into: fields["Squashed into"],
