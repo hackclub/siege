@@ -104,6 +104,16 @@
             <div class="duplicate-info">
               <div class="duplicate-name"><%= dup[:full_name] || "Unknown" %></div>
               <div class="duplicate-meta"><%= dup[:email] || "" %> | Hrs: <%= dup[:hours_estimate] || 0 %></div>
+              <% if dup[:playable_url].present? || dup[:code_url].present? %>
+                <div class="duplicate-urls">
+                  <% if dup[:playable_url].present? %>
+                    <a href="<%= dup[:playable_url] %>" target="_blank" class="dup-url-link playable" title="<%= dup[:playable_url] %>">🎮 <%= truncate(dup[:playable_url], length: 40) %></a>
+                  <% end %>
+                  <% if dup[:code_url].present? %>
+                    <a href="<%= dup[:code_url] %>" target="_blank" class="dup-url-link code" title="<%= dup[:code_url] %>">💻 <%= truncate(dup[:code_url], length: 40) %></a>
+                  <% end %>
+                </div>
+              <% end %>
               <% if dup[:pii_differences]&.any? %>
                 <div class="pii-differences">
                   <% dup[:pii_differences].first(3).each do |diff| %>

@@ -542,6 +542,37 @@
       color: #78350f;
     }
 
+    .duplicate-urls {
+      margin-top: 0.3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .dup-url-link {
+      font-size: 0.7rem;
+      color: #4b5563;
+      text-decoration: none;
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dup-url-link:hover {
+      color: #1f2937;
+      text-decoration: underline;
+    }
+
+    .dup-url-link.playable {
+      color: #2563eb;
+    }
+
+    .dup-url-link.code {
+      color: #7c3aed;
+    }
+
     /* Squash Section */
     .squash-section {
       margin-top: 0.75rem;
@@ -1176,12 +1207,25 @@
         piiHtml += '</div>';
       }
 
+      let urlsHtml = '';
+      if (dup.playable_url || dup.code_url) {
+        urlsHtml = '<div class="duplicate-urls">';
+        if (dup.playable_url) {
+          urlsHtml += `<a href="${escapeHtml(dup.playable_url)}" target="_blank" class="dup-url-link playable" title="${escapeHtml(dup.playable_url)}">🎮 ${escapeHtml(dup.playable_url.length > 40 ? dup.playable_url.substring(0, 40) + '...' : dup.playable_url)}</a>`;
+        }
+        if (dup.code_url) {
+          urlsHtml += `<a href="${escapeHtml(dup.code_url)}" target="_blank" class="dup-url-link code" title="${escapeHtml(dup.code_url)}">💻 ${escapeHtml(dup.code_url.length > 40 ? dup.code_url.substring(0, 40) + '...' : dup.code_url)}</a>`;
+        }
+        urlsHtml += '</div>';
+      }
+
       html += `
         <div class="duplicate-item ${checked ? 'checked' : ''}">
           <input type="checkbox" class="duplicate-checkbox" data-duplicate-id="${dup.id}" ${checked}>
           <div class="duplicate-info">
             <div class="duplicate-name">${escapeHtml(dup.full_name || 'Unknown')}</div>
             <div class="duplicate-meta">${escapeHtml(dup.email || '')} | Hrs: ${dup.hours_estimate || 0}</div>
+            ${urlsHtml}
             ${piiHtml}
           </div>
           <span class="match-badge ${matchClass}">${matchLabel}</span>
