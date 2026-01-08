@@ -35,6 +35,7 @@ class YswsFinalReviewController < ApplicationController
 
   def fetch_record
     record_id = params[:id]
+    skip_count = ActiveModel::Type::Boolean.new.cast(params[:skip_count])
     
     if record_id == "next"
       record = fetch_next_unreviewed_record
@@ -44,12 +45,13 @@ class YswsFinalReviewController < ApplicationController
 
     if record
       duplicates = find_duplicates(record)
-      render json: { 
+      response = { 
         success: true, 
         record: record, 
-        duplicates: duplicates,
-        total_unreviewed: count_unreviewed_records 
+        duplicates: duplicates
       }
+      response[:total_unreviewed] = count_unreviewed_records unless skip_count
+      render json: response
     else
       render json: { success: false, error: "No more records to review" }
     end
@@ -57,6 +59,8 @@ class YswsFinalReviewController < ApplicationController
 
   def update_record
     record_id = params[:id]
+    skip_next = ActiveModel::Type::Boolean.new.cast(params[:skip_next])
+    skip_count = ActiveModel::Type::Boolean.new.cast(params[:skip_count])
     
     fields_to_update = {}
     
@@ -69,14 +73,17 @@ class YswsFinalReviewController < ApplicationController
     result = update_airtable_record(record_id, fields_to_update)
 
     if result[:success]
-      next_record = fetch_next_unreviewed_record
-      render json: { 
-        success: true, 
-        message: "Record updated successfully",
-        next_record: next_record,
-        duplicates: next_record ? find_duplicates(next_record) : [],
-        total_unreviewed: count_unreviewed_records
-      }
+      response = { success: true, message: "Record updated successfully" }
+      
+      unless skip_next
+        next_record = fetch_next_unreviewed_record
+        response[:next_record] = next_record
+        response[:duplicates] = next_record ? find_duplicates(next_record) : []
+      end
+      
+      response[:total_unreviewed] = count_unreviewed_records unless skip_count
+      
+      render json: response
     else
       render json: { success: false, error: result[:error] }
     end
@@ -152,7 +159,7 @@ class YswsFinalReviewController < ApplicationController
     siege_start = Date.parse(Rails.application.credentials.event[:start_date].to_s)
     today = Date.current
     
-    cache_key = "ysws_github_commits_v2:#{owner}:#{repo}:#{siege_start}:#{today}"
+    cache_key = "ysws_github_commits_v3:#{owner}:#{repo}:#{siege_start}:#{today}"
     
     cached_data = Rails.cache.read(cache_key)
     if cached_data
@@ -246,7 +253,7 @@ class YswsFinalReviewController < ApplicationController
         total_since_siege: commits.length
       }
       
-      Rails.cache.write(cache_key, result, expires_in: 1.hour)
+      Rails.cache.write(cache_key, result, expires_in: 4.hours)
       
       render json: result
     rescue => e
@@ -342,34 +349,36 @@ class YswsFinalReviewController < ApplicationController
 
     return [] unless api_key && base_id
 
-    fields_param = [
-      "First Name", "Last Name", "Email", "Slack Username",
-      "Playable URL", "Code URL", "Hours estimate", "Description",
-      "Optional - Override Hours Spent", "Optional - Override Hours Spent Justification",
-      "Squashed into", "Created at",
-      "Address (Line 1)", "Address (Line 2)", "City", "State / Province", "Country", "ZIP / Postal Code", "Birthday"
-    ].map { |f| "fields[]=#{URI.encode_www_form_component(f)}" }.join("&")
+    Rails.cache.fetch("ysws_all_records_for_duplicate_check:#{base_id}:#{table_id}:v1", expires_in: 5.minutes) do
+      fields_param = [
+        "First Name", "Last Name", "Email", "Slack Username",
+        "Playable URL", "Code URL", "Hours estimate", "Description",
+        "Optional - Override Hours Spent", "Optional - Override Hours Spent Justification",
+        "Squashed into", "Created at",
+        "Address (Line 1)", "Address (Line 2)", "City", "State / Province", "Country", "ZIP / Postal Code", "Birthday"
+      ].map { |f| "fields[]=#{URI.encode_www_form_component(f)}" }.join("&")
 
-    uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?#{fields_param}")
-    
-    all_records = []
-    offset = nil
-    
-    loop do
-      paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
-      response = make_airtable_request(:get, paginated_uri)
+      uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?#{fields_param}")
       
-      break unless response[:success]
+      all_records = []
+      offset = nil
       
-      response[:data]["records"]&.each do |raw|
-        all_records << format_record_for_duplicate(raw)
+      loop do
+        paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
+        response = make_airtable_request(:get, paginated_uri)
+        
+        break unless response[:success]
+        
+        response[:data]["records"]&.each do |raw|
+          all_records << format_record_for_duplicate(raw)
+        end
+        
+        offset = response[:data]["offset"]
+        break unless offset
       end
       
-      offset = response[:data]["offset"]
-      break unless offset
+      all_records
     end
-    
-    all_records
   end
 
   def format_record_for_duplicate(raw_record)
@@ -444,25 +453,33 @@ class YswsFinalReviewController < ApplicationController
 
     return 0 unless api_key && base_id
 
-    filter_formula = URI.encode_www_form_component("AND(NOT({Final review done?}), {Squashed into} = BLANK())")
-    uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?filterByFormula=#{filter_formula}&fields%5B%5D=First%20Name")
-    
-    count = 0
-    offset = nil
-    
-    loop do
-      paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
-      response = make_airtable_request(:get, paginated_uri)
+    Rails.cache.fetch("ysws_unreviewed_count:#{base_id}:#{table_id}:v1", expires_in: 60.seconds) do
+      filter_formula = URI.encode_www_form_component("AND(NOT({Final review done?}), {Squashed into} = BLANK())")
+      uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?filterByFormula=#{filter_formula}&fields%5B%5D=First%20Name")
       
-      break unless response[:success]
+      count = 0
+      offset = nil
       
-      count += response[:data]["records"]&.length || 0
-      offset = response[:data]["offset"]
+      loop do
+        paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
+        response = make_airtable_request(:get, paginated_uri)
+        
+        break unless response[:success]
+        
+        count += response[:data]["records"]&.length || 0
+        offset = response[:data]["offset"]
+        
+        break unless offset
+      end
       
-      break unless offset
+      count
     end
-    
-    count
+  end
+
+  def invalidate_count_cache
+    base_id = airtable_credentials[:base_id]
+    table_id = airtable_credentials[:table_id]
+    Rails.cache.delete("ysws_unreviewed_count:#{base_id}:#{table_id}:v1")
   end
 
   def update_airtable_record(record_id, fields)
@@ -477,6 +494,7 @@ class YswsFinalReviewController < ApplicationController
     response = make_airtable_request(:patch, uri, { fields: fields })
     
     if response[:success]
+      invalidate_count_cache
       { success: true }
     else
       { success: false, error: response[:error] }

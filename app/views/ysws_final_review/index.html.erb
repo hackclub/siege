@@ -712,9 +712,9 @@
   let currentRecord = <%= @record.to_json.html_safe %>;
   let currentDuplicates = <%= @duplicates.to_json.html_safe %>;
   let isLoading = false;
-  let nextRecordCache = null;
-  let nextDuplicatesCache = null;
-  let nextCommitsCache = null;
+  
+  // Prefetch queue - holds up to 2 records ahead
+  let prefetchQueue = [];
   let prefetchInProgress = false;
 
   document.addEventListener('turbo:load', initReviewDashboard);
@@ -724,6 +724,10 @@
     document.removeEventListener('keydown', handleKeyDown);
     document.addEventListener('keydown', handleKeyDown);
     setupDuplicateCheckboxes();
+    
+    // Clear prefetch queue on page load (Turbo navigation)
+    prefetchQueue = [];
+    prefetchInProgress = false;
     
     // Override browser form restoration with actual record data
     if (currentRecord) {
@@ -743,9 +747,13 @@
 
   function prefetchNextRecord() {
     if (prefetchInProgress || !currentRecordId) return;
+    
+    // Don't prefetch if we already have 2 in queue
+    if (prefetchQueue.length >= 2) return;
+    
     prefetchInProgress = true;
 
-    fetch('/admin/ysws-final-review/record/next', {
+    fetch('/admin/ysws-final-review/record/next?skip_count=1', {
       headers: {
         'Accept': 'application/json',
         'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
@@ -754,22 +762,51 @@
     .then(response => response.json())
     .then(data => {
       prefetchInProgress = false;
-      if (data.success && data.record && data.record.id !== currentRecordId) {
-        nextRecordCache = data.record;
-        nextDuplicatesCache = data.duplicates || [];
+      if (data.success && data.record) {
+        // Check if this record is already in queue or is current
+        const isDuplicate = data.record.id === currentRecordId || 
+                           prefetchQueue.some(q => q.record.id === data.record.id);
         
-        // Prefetch commits for next record
-        if (data.record.code_url && data.record.code_url.includes('github.com')) {
-          fetch(`/admin/ysws-final-review/github-commits?code_url=${encodeURIComponent(data.record.code_url)}`, {
-            headers: { 'Accept': 'application/json' }
-          })
-          .then(resp => resp.json())
-          .then(commitsData => {
-            if (!commitsData.error) {
-              nextCommitsCache = commitsData;
+        if (!isDuplicate) {
+          const queueItem = {
+            record: data.record,
+            duplicates: data.duplicates || [],
+            commits: null
+          };
+          prefetchQueue.push(queueItem);
+          
+          // Prefetch commits for this record
+          if (data.record.code_url && data.record.code_url.includes('github.com')) {
+            fetch(`/admin/ysws-final-review/github-commits?code_url=${encodeURIComponent(data.record.code_url)}`, {
+              headers: { 'Accept': 'application/json' }
+            })
+            .then(resp => resp.json())
+            .then(commitsData => {
+              if (!commitsData.error) {
+                queueItem.commits = commitsData;
+              }
+              // After commits load, try to prefetch another record
+              if (prefetchQueue.length < 2) {
+                prefetchNextRecord();
+              }
+            })
+            .catch(() => {
+              if (prefetchQueue.length < 2) {
+                prefetchNextRecord();
+              }
+            });
+          } else {
+            // No GitHub URL, try to prefetch another record
+            if (prefetchQueue.length < 2) {
+              prefetchNextRecord();
             }
-          })
-          .catch(() => {});
+          }
+          
+          // Preload screenshot image
+          if (data.record.screenshot_url) {
+            const img = new Image();
+            img.src = data.record.screenshot_url;
+          }
         }
       }
     })
@@ -927,9 +964,7 @@
         updateCount(data.total_unreviewed);
         
         // Clear cache since squash affects multiple records
-        nextRecordCache = null;
-        nextDuplicatesCache = null;
-        nextCommitsCache = null;
+        prefetchQueue = [];
         
         if (data.next_record) {
           currentRecord = data.next_record;
@@ -963,15 +998,12 @@
     };
 
     // Immediately move to next record if cached
-    if (nextRecordCache) {
-      currentRecord = nextRecordCache;
-      currentDuplicates = nextDuplicatesCache || [];
-      currentRecordId = nextRecordCache.id;
-      const commits = nextCommitsCache;
-      nextRecordCache = null;
-      nextDuplicatesCache = null;
-      nextCommitsCache = null;
-      renderRecord(currentRecord, currentDuplicates, commits);
+    if (prefetchQueue.length > 0) {
+      const next = prefetchQueue.shift();
+      currentRecord = next.record;
+      currentDuplicates = next.duplicates || [];
+      currentRecordId = next.record.id;
+      renderRecord(currentRecord, currentDuplicates, next.commits);
       
       // Decrement count optimistically
       const countEl = document.getElementById('count-number');
@@ -982,8 +1014,8 @@
       
       showStatus('✓ Saving...', 'success');
       
-      // Save in background
-      fetch(`/admin/ysws-final-review/record/${recordIdToSave}`, {
+      // Save in background with skip_next and skip_count (we already have cached data)
+      fetch(`/admin/ysws-final-review/record/${recordIdToSave}?skip_next=1&skip_count=1`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -1056,15 +1088,12 @@
     if (isLoading) return;
 
     // Use cached record if available
-    if (nextRecordCache) {
-      currentRecord = nextRecordCache;
-      currentDuplicates = nextDuplicatesCache || [];
-      currentRecordId = nextRecordCache.id;
-      const commits = nextCommitsCache;
-      nextRecordCache = null;
-      nextDuplicatesCache = null;
-      nextCommitsCache = null;
-      renderRecord(currentRecord, currentDuplicates, commits);
+    if (prefetchQueue.length > 0) {
+      const next = prefetchQueue.shift();
+      currentRecord = next.record;
+      currentDuplicates = next.duplicates || [];
+      currentRecordId = next.record.id;
+      renderRecord(currentRecord, currentDuplicates, next.commits);
       prefetchNextRecord();
       return;
     }
