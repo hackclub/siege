@@ -720,6 +720,20 @@
     document.removeEventListener('keydown', handleKeyDown);
     document.addEventListener('keydown', handleKeyDown);
     setupDuplicateCheckboxes();
+    
+    // Override browser form restoration with actual record data
+    if (currentRecord) {
+      const playableInput = document.getElementById('edit-playable-url');
+      const codeInput = document.getElementById('edit-code-url');
+      const hoursInput = document.getElementById('edit-override-hours');
+      const justificationInput = document.getElementById('edit-override-justification');
+      
+      if (playableInput) playableInput.value = currentRecord.playable_url || '';
+      if (codeInput) codeInput.value = currentRecord.code_url || '';
+      if (hoursInput) hoursInput.value = currentRecord.override_hours || '';
+      if (justificationInput) justificationInput.value = currentRecord.override_justification || '';
+    }
+    
     prefetchNextRecord();
   }
 
@@ -1312,7 +1326,7 @@
             </div>
             <div class="edit-field" style="flex: 2;">
               <label>Justification</label>
-              <textarea id="edit-override-justification" placeholder="Optional..." style="min-height: 60px; resize: vertical;">${escapeHtml(record.override_justification || '')}</textarea>
+              <textarea id="edit-override-justification" placeholder="Optional..." style="min-height: 60px; resize: vertical;" autocomplete="off">${escapeHtml(record.override_justification || '')}</textarea>
             </div>
           </div>
         </div>
