@@ -1,0 +1,158 @@
+<div class="review-card">
+  <div class="top-bar">
+    <div class="user-info">
+      <div class="info-item">
+        <span class="info-label">Name</span>
+        <span class="info-value"><%= record[:full_name] || "N/A" %></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Slack</span>
+        <span class="info-value"><%= record[:slack_username] || "N/A" %></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Email</span>
+        <span class="info-value"><%= record[:email] || "N/A" %></span>
+      </div>
+    </div>
+    <div class="hours-info">
+      <div class="info-item">
+        <span class="info-label">Hours Est</span>
+        <span class="info-value"><%= record[:hours_estimate] || "0" %></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Override</span>
+        <span class="info-value"><%= record[:override_hours] || "-" %></span>
+      </div>
+    </div>
+    <div class="url-buttons">
+      <% if record[:playable_url].present? %>
+        <a href="<%= record[:playable_url] %>" target="_blank" class="url-button">🎮 Play</a>
+      <% end %>
+      <% if record[:code_url].present? %>
+        <a href="<%= record[:code_url] %>" target="_blank" class="url-button code">💻 Code</a>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="screenshot-container">
+      <% if record[:screenshot_url] %>
+        <img src="<%= record[:screenshot_url] %>" alt="Screenshot">
+      <% else %>
+        <div style="color: #9ca3af; text-align: center;">No screenshot</div>
+      <% end %>
+    </div>
+    <div class="commit-section">
+      <h3>GitHub Commits <span class="commit-stats" id="commit-stats"></span></h3>
+      <div id="commit-container"><div class="commit-loading">Loading...</div></div>
+    </div>
+    <div class="description-section">
+      <h3>Description</h3>
+      <div class="description-text"><%= record[:description] || "No description provided." %></div>
+    </div>
+  </div>
+
+  <script>
+    // Load commits after the page is ready
+    if (typeof loadGitHubCommits === 'function') {
+      loadGitHubCommits('<%= j(record[:code_url].to_s) %>');
+    } else {
+      document.addEventListener('DOMContentLoaded', function() {
+        if (typeof loadGitHubCommits === 'function') {
+          loadGitHubCommits('<%= j(record[:code_url].to_s) %>');
+        }
+      });
+    }
+  </script>
+
+  <div class="edit-section">
+    <h3>Edit & Save</h3>
+    <div class="edit-row">
+      <div class="edit-field">
+        <label>Playable URL</label>
+        <input type="url" id="edit-playable-url" value="<%= record[:playable_url] %>">
+      </div>
+      <div class="edit-field">
+        <label>Code URL</label>
+        <input type="url" id="edit-code-url" value="<%= record[:code_url] %>">
+      </div>
+      <div class="edit-field">
+        <label>Override Hrs</label>
+        <input type="number" step="0.1" min="0" id="edit-override-hours" value="<%= record[:override_hours] %>">
+      </div>
+      <div class="edit-field" style="flex: 2;">
+        <label>Justification</label>
+        <textarea id="edit-override-justification" placeholder="Optional..." style="min-height: 60px; resize: vertical;"><%= record[:override_justification] %></textarea>
+      </div>
+    </div>
+  </div>
+
+  <% if duplicates.any? %>
+    <div class="duplicates-section">
+      <div class="duplicates-header">
+        <h3>⚠️ Potential Duplicates</h3>
+        <span class="duplicate-count"><%= duplicates.length %></span>
+      </div>
+      <div class="duplicates-grid">
+        <% duplicates.each do |dup| %>
+          <% is_full_match = dup[:match_type] == "full" %>
+          <% match_label = is_full_match ? "Full" : (dup[:match_type] == "playable_only" ? "Playable" : "Code") %>
+          <% match_class = is_full_match ? "full" : "partial" %>
+          
+          <div class="duplicate-item <%= 'checked' if is_full_match %>">
+            <input type="checkbox" class="duplicate-checkbox" data-duplicate-id="<%= dup[:id] %>" <%= 'checked' if is_full_match %>>
+            <div class="duplicate-info">
+              <div class="duplicate-name"><%= dup[:full_name] || "Unknown" %></div>
+              <div class="duplicate-meta"><%= dup[:email] || "" %> | Hrs: <%= dup[:hours_estimate] || 0 %></div>
+              <% if dup[:pii_differences]&.any? %>
+                <div class="pii-differences">
+                  <% dup[:pii_differences].first(3).each do |diff| %>
+                    <div class="pii-diff-item">
+                      <span class="pii-field-name"><%= diff[:field].gsub('_', ' ') %>:</span>
+                      <span class="pii-values"><%= diff[:duplicate_value] || "(empty)" %></span>
+                    </div>
+                  <% end %>
+                  <% if dup[:pii_differences].length > 3 %>
+                    <div class="pii-diff-item">+<%= dup[:pii_differences].length - 3 %> more differences</div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+            <span class="match-badge <%= match_class %>"><%= match_label %></span>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="squash-section" id="squash-section" style="display: none;">
+        <h4>🔀 Squash</h4>
+        <div class="squash-row">
+          <div class="squash-field">
+            <label>Total Hrs Est</label>
+            <div id="squash-hours-estimate" style="padding: 0.5rem; background: #f3f4f6; border-radius: 6px; font-weight: 600;">0</div>
+          </div>
+          <div class="squash-field">
+            <label>Override Hrs</label>
+            <input type="number" step="0.1" min="0" id="squash-override-hours" value="0">
+          </div>
+          <div class="squash-field">
+            <label>Combined Justification</label>
+            <textarea id="squash-justification" style="min-height: 40px;"></textarea>
+          </div>
+          <button type="button" class="squash-button" onclick="squashAndSave()">🔀 Squash All</button>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="action-row">
+    <div>
+      <button type="button" class="skip-button" onclick="skipToNext()">Skip</button>
+      <% if duplicates.empty? %>
+        <span class="no-duplicates" style="margin-left: 1rem;">✓ No duplicates</span>
+      <% end %>
+    </div>
+    <button type="button" class="save-button" id="save-button" onclick="saveAndNext()">
+      ✓ Mark Reviewed & Next
+    </button>
+  </div>
+</div>

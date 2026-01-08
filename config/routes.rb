@@ -104,6 +104,13 @@ Rails.application.routes.draw do
   # YSWS Review routes (for reviewers)
   get "/ysws-review", to: "ysws_review#index", as: :ysws_review
   get "/ysws-review/:week/:user_id", to: "ysws_review#show", as: :ysws_review_user
+  
+  # YSWS Final Review routes (for super admins)
+  get "/admin/ysws-final-review", to: "ysws_final_review#index", as: :ysws_final_review
+  get "/admin/ysws-final-review/record/:id", to: "ysws_final_review#fetch_record", as: :ysws_final_review_record
+  patch "/admin/ysws-final-review/record/:id", to: "ysws_final_review#update_record"
+  post "/admin/ysws-final-review/squash", to: "ysws_final_review#squash_records", as: :ysws_final_review_squash
+  get "/admin/ysws-final-review/github-commits", to: "ysws_final_review#github_commits", as: :ysws_final_review_github_commits
   get "/admin/shop-purchases", to: "admin#shop_purchases", as: :admin_shop_purchases
   get "/admin/shop-purchases/:id", to: "admin#shop_purchase_details", as: :admin_shop_purchase_details
   get "/admin/weekly-overview/:week/:user_id", to: "admin#weekly_overview_user", as: :admin_weekly_overview_user

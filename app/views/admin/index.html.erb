@@ -283,7 +283,16 @@
       
       <% if current_user&.super_admin? %>
         <div style="margin-top: 1rem; padding-top: 1rem; border-top: 2px solid rgba(64, 43, 32, 0.15);">
-          <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #8b4513; margin-bottom: 0.75rem; text-align: center;">Monitoring Tools</div>
+          <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #8b4513; margin-bottom: 0.75rem; text-align: center;">Super Admin Tools</div>
+          
+          <%= link_to ysws_final_review_path, class: "nav-button", style: "border-color: #7c3aed; background: rgba(124, 58, 237, 0.1);" do %>
+            <svg class="nav-button-icon" fill="currentColor" viewBox="0 0 20 20" style="color: #7c3aed;">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+            </svg>
+            YSWS Final Review
+          <% end %>
+          
+          <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #8b4513; margin: 0.75rem 0; text-align: center;">Monitoring Tools</div>
           
           <%= link_to "/admin/jobs", class: "nav-button" do %>
             <%= lucide_icon("activity", class: "nav-button-icon") %>

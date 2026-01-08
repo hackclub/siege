@@ -1,0 +1,1288 @@
+<% content_for :title, "YSWS Final Review" %>
+<% content_for :body_class, "ysws-final-review-page" %>
+
+<% content_for :head do %>
+  <style data-turbo-temporary>
+    /* Hide navbar and make full width */
+    body.ysws-final-review-page .navbar {
+      display: none !important;
+    }
+    
+    body.ysws-final-review-page .app-main {
+      margin-left: 0 !important;
+      padding-left: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+
+    .review-container {
+      max-width: 100%;
+      margin: 0;
+      padding: 1rem 2rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .review-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid rgba(64, 43, 32, 0.2);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .back-link {
+      color: #6b7280;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .back-link:hover {
+      color: #402b20;
+    }
+
+    .review-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #402b20;
+      margin: 0;
+    }
+
+    .review-stats {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .stat-badge {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .keyboard-hint {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+
+    .keyboard-hint kbd {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 3px;
+      padding: 0.15rem 0.4rem;
+      font-family: monospace;
+      font-size: 0.75rem;
+    }
+
+    .no-records {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      border: 2px solid rgba(64, 43, 32, 0.15);
+    }
+
+    .no-records h2 {
+      color: #059669;
+      margin-bottom: 1rem;
+    }
+
+    /* Main content layout */
+    .review-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(64, 43, 32, 0.15);
+      border-radius: 12px;
+      padding: 1.25rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top bar with user info */
+    .top-bar {
+      display: flex;
+      gap: 2rem;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid rgba(64, 43, 32, 0.1);
+    }
+
+    .user-info {
+      display: flex;
+      gap: 2rem;
+      flex: 1;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .info-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .info-value {
+      font-size: 0.95rem;
+      color: #402b20;
+      font-weight: 500;
+    }
+
+    .hours-info {
+      display: flex;
+      gap: 1.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(64, 43, 32, 0.05);
+      border-radius: 8px;
+    }
+
+    .url-buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .url-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1rem;
+      background: #3b82f6;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+
+    .url-button:hover {
+      background: #2563eb;
+    }
+
+    .url-button.code {
+      background: #7c3aed;
+    }
+
+    .url-button.code:hover {
+      background: #6d28d9;
+    }
+
+    /* Main content area - screenshot, commits, and description */
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 280px 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .screenshot-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f9fafb;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .screenshot-container img {
+      max-width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+    }
+
+    /* Commit graph section */
+    .commit-section {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      max-height: 300px;
+      overflow: hidden;
+    }
+
+    .commit-section h3 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #402b20;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .commit-stats {
+      font-size: 0.7rem;
+      color: #6b7280;
+      font-weight: normal;
+    }
+
+    .commit-timeline {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 0.75rem;
+    }
+
+    .commit-item {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid rgba(64, 43, 32, 0.08);
+    }
+
+    .commit-item:last-child {
+      border-bottom: none;
+    }
+
+    .commit-date {
+      color: #6b7280;
+      white-space: nowrap;
+      min-width: 50px;
+    }
+
+    .commit-message {
+      color: #402b20;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .commit-loading, .commit-error {
+      color: #6b7280;
+      font-style: italic;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .commit-error {
+      color: #dc2626;
+    }
+
+    .before-siege-note {
+      background: #fef3c7;
+      padding: 0.4rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      color: #92400e;
+      margin-bottom: 0.5rem;
+    }
+
+    .description-section {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .description-section h3 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #402b20;
+      margin-bottom: 0.5rem;
+    }
+
+    .description-text {
+      background: rgba(64, 43, 32, 0.03);
+      padding: 0.75rem;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 280px;
+    }
+
+    /* Edit section - compact horizontal */
+    .edit-section {
+      background: rgba(5, 150, 105, 0.05);
+      border: 2px solid rgba(5, 150, 105, 0.2);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .edit-section h3 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #059669;
+      margin-bottom: 0.75rem;
+    }
+
+    .edit-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 150px 1fr;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .edit-field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .edit-field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.3rem;
+    }
+
+    .edit-field input,
+    .edit-field textarea {
+      padding: 0.5rem;
+      border: 2px solid rgba(64, 43, 32, 0.2);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .edit-field input:focus,
+    .edit-field textarea:focus {
+      outline: none;
+      border-color: #059669;
+    }
+
+    .edit-field textarea {
+      min-height: 60px;
+      resize: vertical;
+    }
+
+    /* Action buttons row */
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(64, 43, 32, 0.1);
+    }
+
+    .save-button {
+      padding: 0.75rem 2rem;
+      background: #059669;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .save-button:hover {
+      background: #047857;
+    }
+
+    .save-button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .skip-button {
+      padding: 0.5rem 1rem;
+      background: #6b7280;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .skip-button:hover {
+      background: #4b5563;
+    }
+
+    /* Duplicates section - only shown when there are duplicates */
+    .duplicates-section {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: rgba(220, 38, 38, 0.05);
+      border: 2px solid rgba(220, 38, 38, 0.2);
+      border-radius: 8px;
+    }
+
+    .duplicates-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .duplicates-header h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #dc2626;
+      margin: 0;
+    }
+
+    .duplicate-count {
+      background: #dc2626;
+      color: white;
+      padding: 0.2rem 0.6rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .duplicates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .duplicate-item {
+      background: white;
+      border: 2px solid rgba(64, 43, 32, 0.15);
+      border-radius: 6px;
+      padding: 0.75rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+
+    .duplicate-item.checked {
+      border-color: #dc2626;
+      background: rgba(220, 38, 38, 0.03);
+    }
+
+    .duplicate-checkbox {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    .duplicate-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .duplicate-name {
+      font-weight: 600;
+      color: #402b20;
+      font-size: 0.9rem;
+    }
+
+    .duplicate-meta {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 0.2rem;
+    }
+
+    .match-badge {
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .match-badge.full {
+      background: #dc2626;
+      color: white;
+    }
+
+    .match-badge.partial {
+      background: #f59e0b;
+      color: white;
+    }
+
+    .pii-differences {
+      margin-top: 0.4rem;
+      padding: 0.4rem;
+      background: #fef3c7;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+
+    .pii-diff-item {
+      display: flex;
+      gap: 0.3rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .pii-field-name {
+      font-weight: 600;
+      color: #92400e;
+    }
+
+    .pii-values {
+      color: #78350f;
+    }
+
+    /* Squash Section */
+    .squash-section {
+      margin-top: 0.75rem;
+      padding: 1rem;
+      background: rgba(124, 58, 237, 0.05);
+      border: 2px solid rgba(124, 58, 237, 0.3);
+      border-radius: 8px;
+    }
+
+    .squash-section h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #7c3aed;
+      margin-bottom: 0.75rem;
+    }
+
+    .squash-row {
+      display: grid;
+      grid-template-columns: 150px 150px 1fr auto;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .squash-field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .squash-field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #5b21b6;
+      margin-bottom: 0.3rem;
+    }
+
+    .squash-field input,
+    .squash-field textarea {
+      padding: 0.5rem;
+      border: 2px solid rgba(124, 58, 237, 0.3);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .squash-field textarea {
+      min-height: 60px;
+    }
+
+    .squash-button {
+      padding: 0.75rem 1.5rem;
+      background: #7c3aed;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .squash-button:hover {
+      background: #6d28d9;
+    }
+
+    .squash-button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .no-duplicates {
+      color: #059669;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .loading-overlay.hidden {
+      display: none;
+    }
+
+    .loading-spinner {
+      font-size: 1.5rem;
+      color: #059669;
+    }
+
+    .status-message {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      font-weight: 600;
+      z-index: 1001;
+      font-size: 0.9rem;
+    }
+
+    .status-message.success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #059669;
+    }
+
+    .status-message.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #dc2626;
+    }
+
+    .status-message.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+<% end %>
+
+<div class="review-container">
+  <div class="review-header">
+    <div class="header-left">
+      <a href="<%= admin_path %>" class="back-link">← Admin</a>
+      <h1 class="review-title">YSWS Final Review</h1>
+    </div>
+    <div class="review-stats">
+      <span class="stat-badge" id="unreviewed-count">
+        <span id="count-number"><%= @total_unreviewed %></span> left
+      </span>
+      <span class="keyboard-hint">
+        <kbd>Enter</kbd> Save | <kbd>Esc</kbd> Skip
+      </span>
+    </div>
+  </div>
+
+  <div id="review-content">
+    <% if @record %>
+      <%= render partial: "record_card", locals: { record: @record, duplicates: @duplicates } %>
+    <% else %>
+      <div class="no-records">
+        <h2>🎉 All Done!</h2>
+        <p>There are no more records to review.</p>
+        <a href="<%= admin_path %>" class="save-button" style="display: inline-block; text-decoration: none; margin-top: 1rem;">Back to Admin</a>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<div class="loading-overlay hidden" id="loading-overlay">
+  <div class="loading-spinner">Loading...</div>
+</div>
+
+<div class="status-message hidden" id="status-message"></div>
+
+<script>
+  let currentRecordId = '<%= @record&.dig(:id) || "" %>';
+  let currentRecord = <%= @record.to_json.html_safe %>;
+  let currentDuplicates = <%= @duplicates.to_json.html_safe %>;
+  let isLoading = false;
+  let nextRecordCache = null;
+  let nextDuplicatesCache = null;
+  let prefetchInProgress = false;
+
+  document.addEventListener('turbo:load', initReviewDashboard);
+  document.addEventListener('DOMContentLoaded', initReviewDashboard);
+
+  function initReviewDashboard() {
+    document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    setupDuplicateCheckboxes();
+    prefetchNextRecord();
+  }
+
+  function prefetchNextRecord() {
+    if (prefetchInProgress || !currentRecordId) return;
+    prefetchInProgress = true;
+
+    fetch('/admin/ysws-final-review/record/next', {
+      headers: {
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      prefetchInProgress = false;
+      if (data.success && data.record && data.record.id !== currentRecordId) {
+        nextRecordCache = data.record;
+        nextDuplicatesCache = data.duplicates || [];
+      }
+    })
+    .catch(() => {
+      prefetchInProgress = false;
+    });
+  }
+
+  function handleKeyDown(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+      if (e.key === 'Enter' && e.ctrlKey) {
+        e.preventDefault();
+        saveAndNext();
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveAndNext();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      skipToNext();
+    }
+  }
+
+  function showLoading() {
+    isLoading = true;
+    document.getElementById('loading-overlay').classList.remove('hidden');
+  }
+
+  function hideLoading() {
+    isLoading = false;
+    document.getElementById('loading-overlay').classList.add('hidden');
+  }
+
+  function showStatus(message, type) {
+    const statusEl = document.getElementById('status-message');
+    statusEl.textContent = message;
+    statusEl.className = `status-message ${type}`;
+    
+    setTimeout(() => {
+      statusEl.classList.add('hidden');
+    }, 3000);
+  }
+
+  function setupDuplicateCheckboxes() {
+    document.querySelectorAll('.duplicate-checkbox').forEach(checkbox => {
+      checkbox.addEventListener('change', updateSquashPreview);
+    });
+    updateSquashPreview();
+  }
+
+  function getSelectedDuplicates() {
+    const selected = [];
+    document.querySelectorAll('.duplicate-checkbox:checked').forEach(checkbox => {
+      const id = checkbox.dataset.duplicateId;
+      const dup = currentDuplicates.find(d => d.id === id);
+      if (dup) selected.push(dup);
+    });
+    return selected;
+  }
+
+  function updateSquashPreview() {
+    const selected = getSelectedDuplicates();
+    const squashSection = document.getElementById('squash-section');
+    
+    if (!squashSection) return;
+
+    if (selected.length === 0) {
+      squashSection.style.display = 'none';
+      return;
+    }
+
+    squashSection.style.display = 'block';
+
+    let totalHoursEstimate = (currentRecord.hours_estimate || 0);
+    let totalOverrideHours = (currentRecord.override_hours || 0);
+    
+    selected.forEach(dup => {
+      totalHoursEstimate += (dup.hours_estimate || 0);
+      totalOverrideHours += (dup.override_hours || 0);
+    });
+
+    document.getElementById('squash-hours-estimate').textContent = totalHoursEstimate.toFixed(1);
+    document.getElementById('squash-override-hours').value = totalOverrideHours.toFixed(1);
+
+    const allRecords = [currentRecord, ...selected].sort((a, b) => {
+      return (a.created_at || '').localeCompare(b.created_at || '');
+    });
+
+    const justifications = allRecords
+      .filter(r => r.override_justification)
+      .map(r => r.override_justification.split('\n')[0].trim());
+
+    const combinedJustification = justifications.length > 0
+      ? `Combined ${allRecords.length} siege projects. Justification for each:\n\n${justifications.join('\n\n')}`
+      : `Combined ${allRecords.length} siege projects.`;
+
+    document.getElementById('squash-justification').value = combinedJustification;
+
+    document.querySelectorAll('.duplicate-item').forEach(item => {
+      const checkbox = item.querySelector('.duplicate-checkbox');
+      if (checkbox && checkbox.checked) {
+        item.classList.add('checked');
+      } else {
+        item.classList.remove('checked');
+      }
+    });
+  }
+
+  function squashAndSave() {
+    if (isLoading || !currentRecordId) return;
+
+    const selected = getSelectedDuplicates();
+    if (selected.length === 0) {
+      showStatus('No duplicates selected to squash', 'error');
+      return;
+    }
+
+    showLoading();
+
+    const data = {
+      primary_id: currentRecordId,
+      duplicate_ids: selected.map(d => d.id),
+      playable_url: document.getElementById('edit-playable-url')?.value || '',
+      code_url: document.getElementById('edit-code-url')?.value || '',
+      combined_override_hours: document.getElementById('squash-override-hours')?.value || '',
+      combined_justification: document.getElementById('squash-justification')?.value || ''
+    };
+
+    fetch('/admin/ysws-final-review/squash', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+      },
+      body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+      hideLoading();
+      
+      if (data.success) {
+        showStatus(`✓ ${data.message}`, 'success');
+        updateCount(data.total_unreviewed);
+        
+        // Clear cache since squash affects multiple records
+        nextRecordCache = null;
+        nextDuplicatesCache = null;
+        
+        if (data.next_record) {
+          currentRecord = data.next_record;
+          currentDuplicates = data.duplicates || [];
+          renderRecord(data.next_record, data.duplicates);
+          currentRecordId = data.next_record.id;
+          prefetchNextRecord();
+        } else {
+          renderNoRecords();
+          currentRecordId = null;
+        }
+      } else {
+        showStatus('Error: ' + data.error, 'error');
+      }
+    })
+    .catch(err => {
+      hideLoading();
+      showStatus('Error squashing records', 'error');
+    });
+  }
+
+  function saveAndNext() {
+    if (isLoading || !currentRecordId) return;
+
+    const recordIdToSave = currentRecordId;
+    const data = {
+      playable_url: document.getElementById('edit-playable-url')?.value || '',
+      code_url: document.getElementById('edit-code-url')?.value || '',
+      override_hours: document.getElementById('edit-override-hours')?.value || '',
+      override_justification: document.getElementById('edit-override-justification')?.value || ''
+    };
+
+    // Immediately move to next record if cached
+    if (nextRecordCache) {
+      currentRecord = nextRecordCache;
+      currentDuplicates = nextDuplicatesCache || [];
+      currentRecordId = nextRecordCache.id;
+      renderRecord(nextRecordCache, nextDuplicatesCache);
+      nextRecordCache = null;
+      nextDuplicatesCache = null;
+      
+      // Decrement count optimistically
+      const countEl = document.getElementById('count-number');
+      if (countEl) {
+        const current = parseInt(countEl.textContent) || 0;
+        countEl.textContent = Math.max(0, current - 1);
+      }
+      
+      showStatus('✓ Saving...', 'success');
+      
+      // Save in background
+      fetch(`/admin/ysws-final-review/record/${recordIdToSave}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+        },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(result => {
+        if (result.success) {
+          showStatus('✓ Saved!', 'success');
+        } else {
+          showStatus('⚠️ Save failed: ' + result.error, 'error');
+        }
+        prefetchNextRecord();
+      })
+      .catch(() => {
+        showStatus('⚠️ Save failed', 'error');
+      });
+      
+      return;
+    }
+
+    // No cache - show loading and wait for response
+    showLoading();
+    const saveButton = document.getElementById('save-button');
+    if (saveButton) saveButton.disabled = true;
+
+    fetch(`/admin/ysws-final-review/record/${recordIdToSave}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+      },
+      body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+      hideLoading();
+      
+      if (data.success) {
+        showStatus('✓ Saved!', 'success');
+        updateCount(data.total_unreviewed);
+        
+        if (data.next_record) {
+          currentRecord = data.next_record;
+          currentDuplicates = data.duplicates || [];
+          renderRecord(data.next_record, data.duplicates);
+          currentRecordId = data.next_record.id;
+          prefetchNextRecord();
+        } else {
+          renderNoRecords();
+          currentRecordId = null;
+        }
+      } else {
+        showStatus('Error: ' + data.error, 'error');
+        if (saveButton) saveButton.disabled = false;
+      }
+    })
+    .catch(err => {
+      hideLoading();
+      showStatus('Error saving record', 'error');
+      if (saveButton) saveButton.disabled = false;
+    });
+  }
+
+  function skipToNext() {
+    if (isLoading) return;
+
+    // Use cached record if available
+    if (nextRecordCache) {
+      currentRecord = nextRecordCache;
+      currentDuplicates = nextDuplicatesCache || [];
+      currentRecordId = nextRecordCache.id;
+      renderRecord(nextRecordCache, nextDuplicatesCache);
+      nextRecordCache = null;
+      nextDuplicatesCache = null;
+      prefetchNextRecord();
+      return;
+    }
+
+    // Fallback to fetching
+    showLoading();
+    fetch('/admin/ysws-final-review/record/next', {
+      headers: {
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      hideLoading();
+      if (data.success && data.record) {
+        currentRecord = data.record;
+        currentDuplicates = data.duplicates || [];
+        renderRecord(data.record, data.duplicates);
+        currentRecordId = data.record.id;
+        prefetchNextRecord();
+      }
+    })
+    .catch(err => {
+      hideLoading();
+      showStatus('Error loading next record', 'error');
+    });
+  }
+
+  function updateCount(count) {
+    document.getElementById('count-number').textContent = count;
+  }
+
+  function renderRecord(record, duplicates) {
+    const container = document.getElementById('review-content');
+    container.innerHTML = buildRecordHTML(record, duplicates);
+    setupDuplicateCheckboxes();
+  }
+
+  function renderNoRecords() {
+    const container = document.getElementById('review-content');
+    container.innerHTML = `
+      <div class="no-records">
+        <h2>🎉 All Done!</h2>
+        <p>There are no more records to review.</p>
+        <a href="/admin" class="save-button" style="display: inline-block; text-decoration: none; margin-top: 1rem;">Back to Admin</a>
+      </div>
+    `;
+  }
+
+  function buildDuplicatesHTML(duplicates) {
+    if (!duplicates || duplicates.length === 0) {
+      return '<span class="no-duplicates">✓ No duplicates</span>';
+    }
+
+    let html = `
+      <div class="duplicates-header">
+        <h3>⚠️ Potential Duplicates</h3>
+        <span class="duplicate-count">${duplicates.length}</span>
+      </div>
+      <div class="duplicates-grid">
+    `;
+
+    duplicates.forEach(dup => {
+      const isFullMatch = dup.match_type === 'full';
+      const matchLabel = isFullMatch ? 'Full' : (dup.match_type === 'playable_only' ? 'Playable' : 'Code');
+      const matchClass = isFullMatch ? 'full' : 'partial';
+      const checked = isFullMatch ? 'checked' : '';
+
+      let piiHtml = '';
+      if (dup.pii_differences && dup.pii_differences.length > 0) {
+        piiHtml = '<div class="pii-differences">';
+        dup.pii_differences.slice(0, 3).forEach(diff => {
+          const fieldName = diff.field.replace(/_/g, ' ');
+          piiHtml += `<div class="pii-diff-item"><span class="pii-field-name">${escapeHtml(fieldName)}:</span> <span class="pii-values">${escapeHtml(diff.duplicate_value || '(empty)')}</span></div>`;
+        });
+        if (dup.pii_differences.length > 3) {
+          piiHtml += `<div class="pii-diff-item">+${dup.pii_differences.length - 3} more differences</div>`;
+        }
+        piiHtml += '</div>';
+      }
+
+      html += `
+        <div class="duplicate-item ${checked ? 'checked' : ''}">
+          <input type="checkbox" class="duplicate-checkbox" data-duplicate-id="${dup.id}" ${checked}>
+          <div class="duplicate-info">
+            <div class="duplicate-name">${escapeHtml(dup.full_name || 'Unknown')}</div>
+            <div class="duplicate-meta">${escapeHtml(dup.email || '')} | Hrs: ${dup.hours_estimate || 0}</div>
+            ${piiHtml}
+          </div>
+          <span class="match-badge ${matchClass}">${matchLabel}</span>
+        </div>
+      `;
+    });
+
+    html += `</div>
+      <div class="squash-section" id="squash-section" style="display: none;">
+        <h4>🔀 Squash</h4>
+        <div class="squash-row">
+          <div class="squash-field">
+            <label>Total Hrs Est</label>
+            <div id="squash-hours-estimate" style="padding: 0.5rem; background: #f3f4f6; border-radius: 6px; font-weight: 600;">0</div>
+          </div>
+          <div class="squash-field">
+            <label>Override Hrs</label>
+            <input type="number" step="0.1" min="0" id="squash-override-hours" value="0">
+          </div>
+          <div class="squash-field">
+            <label>Combined Justification</label>
+            <textarea id="squash-justification" style="min-height: 40px;"></textarea>
+          </div>
+          <button type="button" class="squash-button" onclick="squashAndSave()">🔀 Squash All</button>
+        </div>
+      </div>
+    `;
+
+    return html;
+  }
+
+  function loadGitHubCommits(codeUrl) {
+    const container = document.getElementById('commit-container');
+    if (!container || !codeUrl) {
+      if (container) container.innerHTML = '<div class="commit-error">No code URL</div>';
+      return;
+    }
+
+    if (!codeUrl.includes('github.com')) {
+      container.innerHTML = '<div class="commit-loading">Non-GitHub repo</div>';
+      return;
+    }
+
+    container.innerHTML = '<div class="commit-loading">Loading commits...</div>';
+
+    fetch(`/admin/ysws-final-review/github-commits?code_url=${encodeURIComponent(codeUrl)}`, {
+      headers: { 'Accept': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.error) {
+        container.innerHTML = `<div class="commit-error">${escapeHtml(data.error)}</div>`;
+        return;
+      }
+
+      let html = '';
+      
+      if (data.before_siege_count > 0) {
+        html += `<div class="before-siege-note">⚠️ ${data.before_siege_count} commits before Siege</div>`;
+      }
+
+      if (data.commits && data.commits.length > 0) {
+        html += '<div class="commit-timeline">';
+        data.commits.slice(0, 30).forEach(commit => {
+          const date = new Date(commit.date);
+          const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
+          html += `
+            <div class="commit-item" title="${escapeHtml(commit.message || '')}">
+              <span class="commit-date">${dateStr}</span>
+              <span class="commit-message">${escapeHtml(commit.message || 'No message')}</span>
+            </div>
+          `;
+        });
+        if (data.commits.length > 30) {
+          html += `<div class="commit-item" style="color: #6b7280; font-style: italic;">+${data.commits.length - 30} more commits</div>`;
+        }
+        html += '</div>';
+      } else {
+        html += '<div class="commit-loading">No commits since Siege start</div>';
+      }
+
+      container.innerHTML = html;
+    })
+    .catch(err => {
+      container.innerHTML = '<div class="commit-error">Failed to load</div>';
+    });
+  }
+
+  function buildRecordHTML(record, duplicates) {
+    const screenshotHTML = record.screenshot_url 
+      ? `<img src="${escapeHtml(record.screenshot_url)}" alt="Screenshot">`
+      : '<div style="color: #9ca3af; text-align: center;">No screenshot</div>';
+
+    const duplicatesHTML = buildDuplicatesHTML(duplicates);
+    const hasDuplicates = duplicates && duplicates.length > 0;
+
+    // Trigger commit loading after render
+    setTimeout(() => loadGitHubCommits(record.code_url), 0);
+
+    return `
+      <div class="review-card">
+        <div class="top-bar">
+          <div class="user-info">
+            <div class="info-item">
+              <span class="info-label">Name</span>
+              <span class="info-value">${escapeHtml(record.full_name || 'N/A')}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Slack</span>
+              <span class="info-value">${escapeHtml(record.slack_username || 'N/A')}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Email</span>
+              <span class="info-value">${escapeHtml(record.email || 'N/A')}</span>
+            </div>
+          </div>
+          <div class="hours-info">
+            <div class="info-item">
+              <span class="info-label">Hours Est</span>
+              <span class="info-value">${record.hours_estimate || '0'}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Override</span>
+              <span class="info-value">${record.override_hours || '-'}</span>
+            </div>
+          </div>
+          <div class="url-buttons">
+            ${record.playable_url ? `<a href="${escapeHtml(record.playable_url)}" target="_blank" class="url-button">🎮 Play</a>` : ''}
+            ${record.code_url ? `<a href="${escapeHtml(record.code_url)}" target="_blank" class="url-button code">💻 Code</a>` : ''}
+          </div>
+        </div>
+
+        <div class="main-content">
+          <div class="screenshot-container">${screenshotHTML}</div>
+          <div class="commit-section">
+            <h3>GitHub Commits <span class="commit-stats" id="commit-stats"></span></h3>
+            <div id="commit-container"><div class="commit-loading">Loading...</div></div>
+          </div>
+          <div class="description-section">
+            <h3>Description</h3>
+            <div class="description-text">${escapeHtml(record.description || 'No description provided.')}</div>
+          </div>
+        </div>
+
+        <div class="edit-section">
+          <h3>Edit & Save</h3>
+          <div class="edit-row">
+            <div class="edit-field">
+              <label>Playable URL</label>
+              <input type="url" id="edit-playable-url" value="${escapeHtml(record.playable_url || '')}">
+            </div>
+            <div class="edit-field">
+              <label>Code URL</label>
+              <input type="url" id="edit-code-url" value="${escapeHtml(record.code_url || '')}">
+            </div>
+            <div class="edit-field">
+              <label>Override Hrs</label>
+              <input type="number" step="0.1" min="0" id="edit-override-hours" value="${record.override_hours || ''}">
+            </div>
+            <div class="edit-field" style="flex: 2;">
+              <label>Justification</label>
+              <textarea id="edit-override-justification" placeholder="Optional..." style="min-height: 60px; resize: vertical;">${escapeHtml(record.override_justification || '')}</textarea>
+            </div>
+          </div>
+        </div>
+
+        ${hasDuplicates ? `<div class="duplicates-section">${duplicatesHTML}</div>` : ''}
+
+        <div class="action-row">
+          <div>
+            <button type="button" class="skip-button" onclick="skipToNext()">Skip</button>
+            ${!hasDuplicates ? '<span class="no-duplicates" style="margin-left: 1rem;">✓ No duplicates</span>' : ''}
+          </div>
+          <button type="button" class="save-button" id="save-button" onclick="saveAndNext()">
+            ✓ Mark Reviewed & Next
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  if (document.readyState !== 'loading') {
+    initReviewDashboard();
+  }
+</script>
