@@ -202,26 +202,36 @@ class YswsFinalReviewController < ApplicationController
         before_siege_count = 0
       end
       
-      formatted_commits = commits.first(30).map do |commit|
+      bump_pattern = /^Bump\s+[\w@\/-]+\s+from\s+[\d.]+\s+to\s+[\d.]+/i
+      stats_fetched = 0
+      
+      formatted_commits = commits.map do |commit|
+        message = commit.dig('commit', 'author', 'date')
+        message_first_line = commit.dig('commit', 'message')&.split("\n")&.first
+        is_version_bump = bump_pattern.match?(message_first_line || '')
+        
         stats = nil
-        begin
-          stats_uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits/#{commit['sha']}")
-          stats_request = Net::HTTP::Get.new(stats_uri)
-          headers.each { |k, v| stats_request[k] = v }
-          stats_request['Accept'] = 'application/vnd.github+json'
-          stats_response = http.request(stats_request)
-          if stats_response.is_a?(Net::HTTPSuccess)
-            commit_data = JSON.parse(stats_response.body)
-            stats = commit_data['stats']
+        if !is_version_bump && stats_fetched < 30
+          begin
+            stats_uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits/#{commit['sha']}")
+            stats_request = Net::HTTP::Get.new(stats_uri)
+            headers.each { |k, v| stats_request[k] = v }
+            stats_request['Accept'] = 'application/vnd.github+json'
+            stats_response = http.request(stats_request)
+            if stats_response.is_a?(Net::HTTPSuccess)
+              commit_data = JSON.parse(stats_response.body)
+              stats = commit_data['stats']
+              stats_fetched += 1
+            end
+          rescue
+            # Skip stats on error
           end
-        rescue
-          # Skip stats on error
         end
         
         {
           sha: commit['sha'],
           date: commit.dig('commit', 'author', 'date'),
-          message: commit.dig('commit', 'message')&.split("\n")&.first,
+          message: message_first_line,
           author: commit.dig('commit', 'author', 'name'),
           additions: stats&.dig('additions'),
           deletions: stats&.dig('deletions')

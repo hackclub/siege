@@ -710,6 +710,7 @@
   let isLoading = false;
   let nextRecordCache = null;
   let nextDuplicatesCache = null;
+  let nextCommitsCache = null;
   let prefetchInProgress = false;
 
   document.addEventListener('turbo:load', initReviewDashboard);
@@ -738,6 +739,20 @@
       if (data.success && data.record && data.record.id !== currentRecordId) {
         nextRecordCache = data.record;
         nextDuplicatesCache = data.duplicates || [];
+        
+        // Prefetch commits for next record
+        if (data.record.code_url && data.record.code_url.includes('github.com')) {
+          fetch(`/admin/ysws-final-review/github-commits?code_url=${encodeURIComponent(data.record.code_url)}`, {
+            headers: { 'Accept': 'application/json' }
+          })
+          .then(resp => resp.json())
+          .then(commitsData => {
+            if (!commitsData.error) {
+              nextCommitsCache = commitsData;
+            }
+          })
+          .catch(() => {});
+        }
       }
     })
     .catch(() => {
@@ -888,6 +903,7 @@
         // Clear cache since squash affects multiple records
         nextRecordCache = null;
         nextDuplicatesCache = null;
+        nextCommitsCache = null;
         
         if (data.next_record) {
           currentRecord = data.next_record;
@@ -925,9 +941,11 @@
       currentRecord = nextRecordCache;
       currentDuplicates = nextDuplicatesCache || [];
       currentRecordId = nextRecordCache.id;
-      renderRecord(nextRecordCache, nextDuplicatesCache);
+      const commits = nextCommitsCache;
       nextRecordCache = null;
       nextDuplicatesCache = null;
+      nextCommitsCache = null;
+      renderRecord(currentRecord, currentDuplicates, commits);
       
       // Decrement count optimistically
       const countEl = document.getElementById('count-number');
@@ -1016,9 +1034,11 @@
       currentRecord = nextRecordCache;
       currentDuplicates = nextDuplicatesCache || [];
       currentRecordId = nextRecordCache.id;
-      renderRecord(nextRecordCache, nextDuplicatesCache);
+      const commits = nextCommitsCache;
       nextRecordCache = null;
       nextDuplicatesCache = null;
+      nextCommitsCache = null;
+      renderRecord(currentRecord, currentDuplicates, commits);
       prefetchNextRecord();
       return;
     }
@@ -1052,9 +1072,9 @@
     document.getElementById('count-number').textContent = count;
   }
 
-  function renderRecord(record, duplicates) {
+  function renderRecord(record, duplicates, cachedCommits = null) {
     const container = document.getElementById('review-content');
-    container.innerHTML = buildRecordHTML(record, duplicates);
+    container.innerHTML = buildRecordHTML(record, duplicates, cachedCommits);
     setupDuplicateCheckboxes();
   }
 
@@ -1138,7 +1158,7 @@
     return html;
   }
 
-  function loadGitHubCommits(codeUrl) {
+  function loadGitHubCommits(codeUrl, cachedCommits = null) {
     const container = document.getElementById('commit-container');
     if (!container || !codeUrl) {
       if (container) container.innerHTML = '<div class="commit-error">No code URL</div>';
@@ -1150,6 +1170,12 @@
       return;
     }
 
+    // Use cached commits if available
+    if (cachedCommits) {
+      renderCommits(container, cachedCommits);
+      return;
+    }
+
     container.innerHTML = '<div class="commit-loading">Loading commits...</div>';
 
     fetch(`/admin/ysws-final-review/github-commits?code_url=${encodeURIComponent(codeUrl)}`, {
@@ -1157,6 +1183,14 @@
     })
     .then(response => response.json())
     .then(data => {
+      renderCommits(container, data);
+    })
+    .catch(err => {
+      container.innerHTML = '<div class="commit-error">Failed to load</div>';
+    });
+  }
+
+  function renderCommits(container, data) {
       if (data.error) {
         container.innerHTML = `<div class="commit-error">${escapeHtml(data.error)}</div>`;
         return;
@@ -1203,13 +1237,9 @@
       }
 
       container.innerHTML = html;
-    })
-    .catch(err => {
-      container.innerHTML = '<div class="commit-error">Failed to load</div>';
-    });
   }
 
-  function buildRecordHTML(record, duplicates) {
+  function buildRecordHTML(record, duplicates, cachedCommits = null) {
     const screenshotHTML = record.screenshot_url 
       ? `<img src="${escapeHtml(record.screenshot_url)}" alt="Screenshot">`
       : '<div style="color: #9ca3af; text-align: center;">No screenshot</div>';
@@ -1218,7 +1248,7 @@
     const hasDuplicates = duplicates && duplicates.length > 0;
 
     // Trigger commit loading after render
-    setTimeout(() => loadGitHubCommits(record.code_url), 0);
+    setTimeout(() => loadGitHubCommits(record.code_url, cachedCommits), 0);
 
     return `
       <div class="review-card">
