@@ -283,8 +283,8 @@ class SyncUserToAirtableJob < ApplicationJob
       base_laptop_i3: 549,        # Framework 12 base (i3-1315U)
       cpu_upgrade_i5: 150,        # cpu_12: i3 -> i5-1334U ($699 - $549)
       framework_13: 70,           # framework_13_upgrade: FW13 AMD 7640U ($769) - FW12 i5 ($699)
-      cpu_upgrade_ultra5: 200,    # cpu2_12: i5 -> Ultra 5 125H
-      cpu_upgrade_ryzen_ai5: 300, # cpu3_12: Ultra 5 -> Ryzen AI 5 340
+      cpu_upgrade_ultra5: 30,     # cpu2: FW13 Intel Ultra 5 125H ($799) - FW13 AMD 7640U ($769)
+      cpu_upgrade_ryzen_ai5: 100, # cpu3: FW13 AMD Ryzen AI 5 340 ($899) - FW13 Intel Ultra 5 ($799)
       stylus: 59,                 # Framework Stylus ($59)
       display_28k: 130            # 2.8K Display upgrade ($899 - $769 from FW13 7040 config)
     },
@@ -292,8 +292,8 @@ class SyncUserToAirtableJob < ApplicationJob
       base_laptop_i3: 569,
       cpu_upgrade_i5: 170,        # €739 - €569 (FW12 i5 vs FW12 i3)
       framework_13: 170,          # €909 - €739 (FW13 AMD 7640U vs FW12 i5)
-      cpu_upgrade_ultra5: 230,
-      cpu_upgrade_ryzen_ai5: 345,
+      cpu_upgrade_ultra5: 30,     # €939 - €909 (FW13 Intel Ultra 5 125H vs FW13 AMD 7640U)
+      cpu_upgrade_ryzen_ai5: 120, # €1,059 - €939 (FW13 AMD Ryzen AI 5 340 vs FW13 Intel Ultra 5)
       stylus: 65,                 # Estimated from USD price
       display_28k: 140            # €1,049 - €909 from FW13 AMD 7040 configurator
     },
@@ -301,8 +301,8 @@ class SyncUserToAirtableJob < ApplicationJob
       base_laptop_i3: 499,
       cpu_upgrade_i5: 150,        # £649 - £499 (FW12 i5 vs FW12 i3)
       framework_13: 120,          # £769 - £649 (FW13 AMD 7640U vs FW12 i5)
-      cpu_upgrade_ultra5: 200,
-      cpu_upgrade_ryzen_ai5: 300,
+      cpu_upgrade_ultra5: 30,     # £799 - £769 (FW13 Intel Ultra 5 125H vs FW13 AMD 7640U)
+      cpu_upgrade_ryzen_ai5: 100, # £899 - £799 (FW13 AMD Ryzen AI 5 340 vs FW13 Intel Ultra 5)
       stylus: 55,                 # Estimated from USD price
       display_28k: 130            # £899 - £769 from FW13 AMD 7040 configurator
     },
@@ -310,8 +310,8 @@ class SyncUserToAirtableJob < ApplicationJob
       base_laptop_i3: 719,
       cpu_upgrade_i5: 220,        # $939 - $719 (FW12 i5 vs FW12 i3)
       framework_13: 150,          # $1,089 - $939 (FW13 AMD 7640U vs FW12 i5)
-      cpu_upgrade_ultra5: 260,
-      cpu_upgrade_ryzen_ai5: 395,
+      cpu_upgrade_ultra5: 70,     # $1,159 - $1,089 (FW13 Intel Ultra 5 125H vs FW13 AMD 7640U)
+      cpu_upgrade_ryzen_ai5: 130, # $1,289 - $1,159 (FW13 AMD Ryzen AI 5 340 vs FW13 Intel Ultra 5)
       stylus: 79,                 # Estimated from USD price
       display_28k: 180            # $1,269 - $1,089 from FW13 AMD 7040 configurator
     },
@@ -319,8 +319,8 @@ class SyncUserToAirtableJob < ApplicationJob
       base_laptop_i3: 909,
       cpu_upgrade_i5: 280,        # $1,189 - $909 (FW12 i5 vs FW12 i3)
       framework_13: 120,          # $1,309 - $1,189 (FW13 AMD 7640U vs FW12 i5)
-      cpu_upgrade_ultra5: 330,
-      cpu_upgrade_ryzen_ai5: 500,
+      cpu_upgrade_ultra5: 130,    # $1,439 - $1,309 (FW13 Intel Ultra 5 125H vs FW13 AMD 7640U)
+      cpu_upgrade_ryzen_ai5: 140, # $1,579 - $1,439 (FW13 AMD Ryzen AI 5 340 vs FW13 Intel Ultra 5)
       stylus: 99,                 # Estimated from USD price
       display_28k: 260            # $1,569 - $1,309 from FW13 AMD 7040 configurator
     },
@@ -328,8 +328,8 @@ class SyncUserToAirtableJob < ApplicationJob
       base_laptop_i3: 16800,      # From Framework Taiwan website
       cpu_upgrade_i5: 5200,       # $22,000 - $16,800 (FW12 i5 vs FW12 i3)
       framework_13: 3200,         # $25,200 - $22,000 (FW13 AMD 7640U vs FW12 i5)
-      cpu_upgrade_ultra5: 6500,
-      cpu_upgrade_ryzen_ai5: 9800,
+      cpu_upgrade_ultra5: 1800,   # $27,000 - $25,200 (FW13 Intel Ultra 5 125H vs FW13 AMD 7640U)
+      cpu_upgrade_ryzen_ai5: 3200, # $30,200 - $27,000 (FW13 AMD Ryzen AI 5 340 vs FW13 Intel Ultra 5)
       stylus: 1920,               # From Framework Taiwan website
       display_28k: 4500           # $29,700 - $25,200 from FW13 AMD 7040 configurator
     },
