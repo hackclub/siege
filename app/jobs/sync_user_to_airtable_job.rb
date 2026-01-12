@@ -476,7 +476,7 @@ class SyncUserToAirtableJob < ApplicationJob
     fields = {}
     fields[FIELD_IDS[:slack_id]] = user.slack_id
     fields[FIELD_IDS[:slack_display_name]] = user.display_name.presence || user.name
-    fields[FIELD_IDS[:email]] = user.email
+    fields[FIELD_IDS[:email]] = user.email&.downcase
     fields[FIELD_IDS[:status]] = user.status
 
     if address
