@@ -146,6 +146,7 @@ Rails.application.routes.draw do
   post "/admin/users/:id/set_referrer", to: "admin#set_referrer", as: :admin_set_referrer
   post "/admin/users/:id/clear_referrer", to: "admin#clear_referrer", as: :admin_clear_referrer
   post "/admin/users/:id/clear_main_device", to: "admin#clear_main_device", as: :admin_clear_main_device
+  post "/admin/users/:id/set_main_device", to: "admin#set_main_device", as: :admin_set_main_device
   post "/admin/shop_purchases/:id/mark_time_traveller_used", to: "admin#mark_time_traveller_used", as: :admin_mark_time_traveller_used
   post "/admin/users/:id/set_out", to: "admin#set_out", as: :admin_set_out
   post "/admin/users/:id/set_active", to: "admin#set_active", as: :admin_set_active

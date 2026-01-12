@@ -741,6 +741,29 @@ class AdminController < ApplicationController
     end
   end
 
+  def set_main_device
+    return unless find_user_safely
+
+    device_id = params[:device_id]
+    allowed_devices = %w[framework_12 framework_13 ipad_mini oneplus_pad_2 galaxy_tab_s10_fe laptop_grant_base]
+
+    if device_id.blank?
+      if @user.update(main_device: nil)
+        render json: { success: true, message: "Cleared main device for #{@user.name}" }
+      else
+        render json: { success: false, error: "Failed to clear main device" }
+      end
+    elsif allowed_devices.include?(device_id)
+      if @user.update(main_device: device_id)
+        render json: { success: true, message: "Set main device to #{@user.main_device_name} for #{@user.name}" }
+      else
+        render json: { success: false, error: "Failed to set main device" }
+      end
+    else
+      render json: { success: false, error: "Invalid device selection" }
+    end
+  end
+
   def mark_time_traveller_used
     purchase = ShopPurchase.find(params[:id])
     

@@ -606,10 +606,19 @@ export default class extends Controller {
   }
 
   showInitialDeviceSelection() {
+    console.log('showInitialDeviceSelection called')
+    
+    if (!this.hasInitialSelectionModalTarget || !this.hasInitialSelectionTitleTarget || !this.hasInitialOptionsTarget) {
+      console.error('Missing required targets for initial device selection modal')
+      return
+    }
+    
     this.initialSelectionTitleTarget.textContent = 'Choose your device type'
     this.initialOptionsTarget.innerHTML = ''
     
     const devices = []
+    
+    console.log('userInSupportedRegionValue:', this.userInSupportedRegionValue)
     
     if (this.userInSupportedRegionValue) {
       devices.push(
@@ -623,6 +632,8 @@ export default class extends Controller {
       )
     }
     
+    console.log('Showing device options:', devices)
+    
     devices.forEach(device => {
       const btn = document.createElement('button')
       btn.className = 'initial-option-btn'
@@ -635,6 +646,7 @@ export default class extends Controller {
     })
     
     this.initialSelectionModalTarget.classList.add('visible')
+    console.log('Initial selection modal should now be visible')
   }
 
   selectDeviceType(deviceType) {
