@@ -961,16 +961,19 @@
             </p>
           <% end %>
         </div>
-        <% if @user.main_device.present? %>
-          <div>
-            <%= link_to "Clear Main Device", admin_clear_main_device_path(@user), 
-                data: { 
-                  turbo_method: :post,
-                  turbo_confirm: "Are you sure you want to clear this user's main device selection?"
-                },
-                style: "display: inline-block; padding: 0.5rem 1rem; background: #dc2626; color: white; text-decoration: none; border-radius: 6px; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;" %>
-          </div>
-        <% end %>
+        <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+          <select id="main-device-select" 
+                  onchange="updateMainDevice(<%= @user.id %>, this.value)"
+                  style="padding: 0.5rem 1rem; border: 2px solid rgba(64, 43, 32, 0.3); border-radius: 6px; font-size: 0.9rem; background: white;">
+            <option value="" <%= 'selected' if @user.main_device.blank? %>>None</option>
+            <option value="framework_12" <%= 'selected' if @user.main_device == 'framework_12' %>>Framework 12</option>
+            <option value="framework_13" <%= 'selected' if @user.main_device == 'framework_13' %>>Framework 13</option>
+            <option value="ipad_mini" <%= 'selected' if @user.main_device == 'ipad_mini' %>>iPad Mini</option>
+            <option value="oneplus_pad_2" <%= 'selected' if @user.main_device == 'oneplus_pad_2' %>>OnePlus Pad 2</option>
+            <option value="galaxy_tab_s10_fe" <%= 'selected' if @user.main_device == 'galaxy_tab_s10_fe' %>>Galaxy Tab S10 FE+</option>
+            <option value="laptop_grant_base" <%= 'selected' if @user.main_device == 'laptop_grant_base' %>>$650 Laptop Grant</option>
+          </select>
+        </div>
       </div>
     </div>
     
@@ -1383,6 +1386,46 @@ function toggleFraudTeam(userId, isOnTeam) {
   } else {
     // Revert the toggle if user cancels
     event.target.checked = !isOnTeam;
+  }
+}
+
+function updateMainDevice(userId, deviceId) {
+  const deviceNames = {
+    '': 'None',
+    'framework_12': 'Framework 12',
+    'framework_13': 'Framework 13',
+    'ipad_mini': 'iPad Mini',
+    'oneplus_pad_2': 'OnePlus Pad 2',
+    'galaxy_tab_s10_fe': 'Galaxy Tab S10 FE+',
+    'laptop_grant_base': '$650 Laptop Grant'
+  };
+  
+  const deviceName = deviceNames[deviceId] || deviceId;
+  const message = deviceId ? `Set main device to ${deviceName}?` : 'Clear main device selection?';
+  
+  if (confirm(message)) {
+    fetch(`/admin/users/${userId}/set_main_device`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+      },
+      body: JSON.stringify({ device_id: deviceId })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        location.reload();
+      } else {
+        alert('Error updating main device: ' + (data.error || 'Unknown error'));
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Error updating main device. Please try again.');
+    });
+  } else {
+    location.reload();
   }
 }
 

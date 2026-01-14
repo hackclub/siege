@@ -287,6 +287,16 @@
       </div>
       
       <div class="purchase-detail-item">
+        <span class="purchase-detail-label">Slack Username</span>
+        <span class="purchase-detail-value"><%= @purchase.user.slack_username.presence || "N/A" %></span>
+      </div>
+      
+      <div class="purchase-detail-item">
+        <span class="purchase-detail-label">Slack ID</span>
+        <span class="purchase-detail-value" style="font-family: monospace;"><%= @purchase.user.slack_id %></span>
+      </div>
+      
+      <div class="purchase-detail-item">
         <span class="purchase-detail-label">Email</span>
         <span class="purchase-detail-value"><%= @purchase.user.email %></span>
       </div>
@@ -313,6 +323,43 @@
     </div>
   </div>
   
+  <!-- Other Purchases by This User -->
+  <div class="user-info-section">
+    <h2 class="user-info-title">Other Purchases by This User (<%= @other_purchases.count %>)</h2>
+    <% if @other_purchases.any? %>
+      <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="border-bottom: 2px solid rgba(64, 43, 32, 0.2);">
+            <th style="text-align: left; padding: 0.75rem; color: #6b5b4a; font-size: 0.9rem;">Item</th>
+            <th style="text-align: left; padding: 0.75rem; color: #6b5b4a; font-size: 0.9rem;">Price</th>
+            <th style="text-align: left; padding: 0.75rem; color: #6b5b4a; font-size: 0.9rem;">Date</th>
+            <th style="text-align: left; padding: 0.75rem; color: #6b5b4a; font-size: 0.9rem;">Status</th>
+            <th style="text-align: left; padding: 0.75rem; color: #6b5b4a; font-size: 0.9rem;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @other_purchases.each do |purchase| %>
+            <tr style="border-bottom: 1px solid rgba(64, 43, 32, 0.1);">
+              <td style="padding: 0.75rem; font-weight: 600; color: #402b20;"><%= purchase.item_name %></td>
+              <td style="padding: 0.75rem; color: #402b20;"><%= purchase.coins_spent %> 🪙</td>
+              <td style="padding: 0.75rem; color: #6b5b4a;"><%= purchase.purchased_at.strftime("%b %d, %Y") %></td>
+              <td style="padding: 0.75rem;">
+                <span class="purchase-status-badge <%= purchase.fulfilled? ? 'fulfilled' : 'unfulfilled' %>" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+                  <%= purchase.fulfilled? ? 'Fulfilled' : 'Unfulfilled' %>
+                </span>
+              </td>
+              <td style="padding: 0.75rem;">
+                <%= link_to "View", admin_shop_purchase_details_path(purchase), class: "user-link" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p style="color: #6b5b4a; font-style: italic;">No other purchases from this user.</p>
+    <% end %>
+  </div>
+  
   <!-- Actions -->
   <div class="actions-section">
     <h2 class="actions-title">Actions</h2>
@@ -332,6 +379,18 @@
       <% end %>
       
       <%= link_to "View Customer Details", admin_user_details_path(@purchase.user), class: "btn btn-primary" %>
+      
+      <%= button_to "Refund Purchase", admin_refund_shop_purchase_path(@purchase), 
+          method: :post, 
+          class: "btn btn-warning",
+          style: "background: #f59e0b; color: white;",
+          data: { confirm: "Refund #{@purchase.coins_spent} coins to #{@purchase.user.name} and delete this purchase? This action cannot be undone." } %>
+      
+      <%= button_to "Delete Purchase", admin_delete_shop_purchase_path(@purchase), 
+          method: :delete, 
+          class: "btn btn-danger",
+          style: "background: #dc2626; color: white;",
+          data: { confirm: "Delete this purchase WITHOUT refunding coins? This action cannot be undone." } %>
     </div>
   </div>
 </div>

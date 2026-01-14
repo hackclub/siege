@@ -2005,11 +2005,18 @@ class AdminController < ApplicationController
       escaped_user = ActiveRecord::Base.connection.quote_string(params[:user_name])
       @purchases = @purchases.joins(:user).where("users.name ILIKE ?", "%#{escaped_user}%")
     end
+
+    # Filter out time travelling mercenaries by default (unless explicitly showing them)
+    @hide_time_travellers = params[:hide_time_travellers] != "false"
+    if @hide_time_travellers && @purchases.respond_to?(:where)
+      @purchases = @purchases.where.not(item_name: "Time travelling mercenary")
+    end
   end
 
   def shop_purchase_details
     begin
       @purchase = ShopPurchase.includes(:user).find(params[:id])
+      @other_purchases = @purchase.user.shop_purchases.where.not(id: @purchase.id).order(purchased_at: :desc)
     rescue NameError => e
       Rails.logger.error "Could not load ShopPurchase model: #{e.message}"
       redirect_to admin_path, alert: "Shop purchases feature is temporarily unavailable."

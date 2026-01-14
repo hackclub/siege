@@ -401,6 +401,15 @@
         </div>
         
         <div class="filter-group">
+          <label class="filter-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            <%= form.check_box :hide_time_travellers, 
+                { checked: @hide_time_travellers, style: "width: 1.2rem; height: 1.2rem; cursor: pointer;" }, 
+                "true", "false" %>
+            Hide Time Travellers
+          </label>
+        </div>
+        
+        <div class="filter-group">
           <%= form.submit "Apply Filters", class: "filter-button" %>
         </div>
         
