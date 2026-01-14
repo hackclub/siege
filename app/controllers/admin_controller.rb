@@ -735,9 +735,15 @@ class AdminController < ApplicationController
     return unless find_user_safely
 
     if @user.update(main_device: nil)
-      render json: { success: true, message: "Cleared main device for #{@user.name}" }
+      respond_to do |format|
+        format.html { redirect_to admin_user_details_path(@user), notice: "Cleared main device for #{@user.name}" }
+        format.json { render json: { success: true, message: "Cleared main device for #{@user.name}" } }
+      end
     else
-      render json: { success: false, error: "Failed to clear main device" }
+      respond_to do |format|
+        format.html { redirect_to admin_user_details_path(@user), alert: "Failed to clear main device" }
+        format.json { render json: { success: false, error: "Failed to clear main device" } }
+      end
     end
   end
 

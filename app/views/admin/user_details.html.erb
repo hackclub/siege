@@ -964,9 +964,9 @@
         <% if @user.main_device.present? %>
           <div>
             <%= link_to "Clear Main Device", admin_clear_main_device_path(@user), 
-                method: :post,
                 data: { 
-                  confirm: "Are you sure you want to clear this user's main device selection?"
+                  turbo_method: :post,
+                  turbo_confirm: "Are you sure you want to clear this user's main device selection?"
                 },
                 style: "display: inline-block; padding: 0.5rem 1rem; background: #dc2626; color: white; text-decoration: none; border-radius: 6px; font-size: 0.9rem; font-weight: 500; transition: background 0.2s;" %>
           </div>
