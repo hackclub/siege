@@ -25,7 +25,8 @@ class SyncUserToAirtableJob < ApplicationJob
     unfulfilled_digital_items: "fldqmHotTFl5d1tyO",
     normal_expansion_cards: "fldFWAcovkucEig81",
     fancy_expansion_cards: "fld9syDH1J32RyCJs",
-    express_fulfillment_amount: "fldIFyDRlqB2cKNkm"
+    express_fulfillment_amount: "fldIFyDRlqB2cKNkm",
+    week_15_shipped_5_hours: "fldJjuURvJcpuGSpT"
   }
 
   WEEK_FIELD_IDS = {
@@ -558,7 +559,29 @@ class SyncUserToAirtableJob < ApplicationJob
     express_amount = express_fulfillment_amount_for_user(user)
     fields[FIELD_IDS[:express_fulfillment_amount]] = express_amount if express_amount
 
+    # Week 15 shipped with 5+ hours
+    fields[FIELD_IDS[:week_15_shipped_5_hours]] = week_15_shipped_with_5_hours?(user, helpers)
+
     fields
+  end
+
+  def week_15_shipped_with_5_hours?(user, helpers)
+    range = helpers.week_date_range(15)
+    return false unless range
+
+    week_start_date = Date.parse(range[0])
+    week_end_date = Date.parse(range[1])
+    submitted_statuses = %w[submitted pending_voting waiting_on_review finished]
+
+    week_15_projects = user.projects
+      .where(created_at: week_start_date.beginning_of_day..week_end_date.end_of_day)
+      .where(status: submitted_statuses)
+
+    week_15_projects.any? do |project|
+      seconds = helpers.user_hackatime_time_for_projects(user, Project.where(id: project.id), range)
+      hours = seconds / 3600.0
+      hours >= 5.0
+    end
   end
 
   def main_device_for_user(user)
