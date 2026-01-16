@@ -491,6 +491,40 @@
     </div>
   </div>
 
+  <% if @user.fulfilled? && @user.address.present? %>
+    <!-- Fulfillment Details Section -->
+    <div class="section-card" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #22c55e;">
+      <h2 class="section-title" style="color: #166534;">📦 Fulfillment Details</h2>
+      
+      <div class="user-info-grid">
+        <div class="info-item">
+          <span class="info-label">Shipping Name</span>
+          <span class="info-value"><%= @user.address.shipping_name.presence || "#{@user.address.first_name} #{@user.address.last_name}" %></span>
+        </div>
+        
+        <div class="info-item">
+          <span class="info-label">Email</span>
+          <span class="info-value"><%= @user.email.presence || "—" %></span>
+        </div>
+        
+        <div class="info-item">
+          <span class="info-label">Total Hours Submitted</span>
+          <% submitted_hours = @project_data.select { |d| d[:project].submitted_or_finished? }.sum { |d| d[:raw_hours] } %>
+          <span class="info-value"><%= sprintf("%.1f", submitted_hours) %> hrs</span>
+        </div>
+        
+        <div class="info-item" style="grid-column: span 2;">
+          <span class="info-label">Address</span>
+          <span class="info-value">
+            <%= @user.address.line_one %><%= ", #{@user.address.line_two}" if @user.address.line_two.present? %><br>
+            <%= @user.address.city %>, <%= @user.address.state %> <%= @user.address.postcode %><br>
+            <%= @user.address.human_country %>
+          </span>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
   <!-- Projects Section -->
   <div class="section-card">
     <h2 class="section-title">Projects (<%= @project_data.count %>)</h2>
