@@ -509,7 +509,7 @@
         
         <div class="info-item">
           <span class="info-label">Total Hours Submitted</span>
-          <% submitted_hours = @project_data.select { |d| d[:project].submitted_or_finished? }.sum { |d| d[:raw_hours] } %>
+          <% submitted_hours = @project_data.select { |d| d[:project].fraud_reviewable? }.sum { |d| d[:raw_hours] } %>
           <span class="info-value"><%= sprintf("%.1f", submitted_hours) %> hrs</span>
         </div>
         
