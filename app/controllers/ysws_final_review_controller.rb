@@ -27,6 +27,12 @@ class YswsFinalReviewController < ApplicationController
 
   PII_FIELDS = %w[first_name last_name email slack_username address_line_1 address_line_2 city state country zip birthday].freeze
 
+  SOUTH_ASIA_COUNTRIES = %w[India Pakistan Bangladesh Nepal Sri\ Lanka Bhutan Maldives Afghanistan].freeze
+  MIDDLE_EAST_COUNTRIES = %w[
+    Saudi\ Arabia United\ Arab\ Emirates Qatar Kuwait Bahrain Oman Yemen
+    Iraq Iran Jordan Lebanon Syria Israel Palestine Turkey Egypt
+  ].freeze
+
   def index
     @record = fetch_next_unreviewed_record
     @duplicates = @record ? find_duplicates(@record) : []
@@ -409,23 +415,89 @@ class YswsFinalReviewController < ApplicationController
     }
   end
 
+  def region_priority(country)
+    return 0 if country.present? && SOUTH_ASIA_COUNTRIES.any? { |c| country.strip.casecmp?(c) }
+    return 1 if country.present? && MIDDLE_EAST_COUNTRIES.any? { |c| country.strip.casecmp?(c) }
+    2
+  end
+
   def fetch_next_unreviewed_record
+    base_id = airtable_credentials[:base_id]
+    table_id = airtable_credentials[:table_id]
+    cache_key = "ysws_review_queue:#{base_id}:#{table_id}:v1"
+
+    queue = Rails.cache.read(cache_key)
+
+    if queue.present?
+      # Try candidates from the cached queue, validating each is still unreviewed
+      while queue.any?
+        candidate_id = queue.shift
+        Rails.cache.write(cache_key, queue)
+
+        record = fetch_record_by_id(candidate_id)
+        next unless record
+        # Skip if it's been reviewed or squashed since we cached it
+        next if record_reviewed_or_squashed?(candidate_id)
+
+        return record
+      end
+
+      # Queue exhausted, fall through to rebuild
+      Rails.cache.delete(cache_key)
+    end
+
+    # Build a fresh sorted queue
+    queue_ids = build_sorted_review_queue
+    return nil if queue_ids.empty?
+
+    first_id = queue_ids.shift
+    Rails.cache.write(cache_key, queue_ids)
+
+    fetch_record_by_id(first_id)
+  end
+
+  def build_sorted_review_queue
     api_key = airtable_credentials[:api_key]
     base_id = airtable_credentials[:base_id]
     table_id = airtable_credentials[:table_id]
 
-    return nil unless api_key && base_id
+    return [] unless api_key && base_id
 
     filter_formula = URI.encode_www_form_component("AND(NOT({Final review done?}), {Squashed into} = BLANK())")
-    uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?filterByFormula=#{filter_formula}&maxRecords=1")
-    
-    response = make_airtable_request(:get, uri)
-    
-    if response[:success] && response[:data]["records"]&.any?
-      format_record(response[:data]["records"].first)
-    else
-      nil
+    fields_param = "fields[]=#{URI.encode_www_form_component("Country")}"
+    uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?filterByFormula=#{filter_formula}&#{fields_param}")
+
+    all_records = []
+    offset = nil
+
+    loop do
+      paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
+      response = make_airtable_request(:get, paginated_uri)
+
+      break unless response[:success]
+
+      response[:data]["records"]&.each do |raw|
+        all_records << { id: raw["id"], country: raw.dig("fields", "Country") }
+      end
+
+      offset = response[:data]["offset"]
+      break unless offset
     end
+
+    all_records.sort_by { |r| region_priority(r[:country]) }.map { |r| r[:id] }
+  end
+
+  def record_reviewed_or_squashed?(record_id)
+    base_id = airtable_credentials[:base_id]
+    table_id = airtable_credentials[:table_id]
+    fields_param = ["Final review done?", "Squashed into"].map { |f| "fields[]=#{URI.encode_www_form_component(f)}" }.join("&")
+    uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}/#{record_id}?#{fields_param}")
+
+    response = make_airtable_request(:get, uri)
+    return true unless response[:success]
+
+    fields = response[:data]["fields"]
+    fields["Final review done?"] == true || fields["Squashed into"].present?
   end
 
   def fetch_record_by_id(record_id)
@@ -480,6 +552,8 @@ class YswsFinalReviewController < ApplicationController
     base_id = airtable_credentials[:base_id]
     table_id = airtable_credentials[:table_id]
     Rails.cache.delete("ysws_unreviewed_count:#{base_id}:#{table_id}:v1")
+    # Don't delete the review queue here — records are popped from it as they're served,
+    # and record_reviewed_or_squashed? validates before returning
   end
 
   def update_airtable_record(record_id, fields)
