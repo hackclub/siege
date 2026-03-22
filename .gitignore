@@ -37,3 +37,4 @@
 !/app/assets/builds/.keep
 
 AGENTS.md
+/config/master.key

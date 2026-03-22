@@ -17,6 +17,6 @@ class CreateRaffleDrawings < ActiveRecord::Migration[8.0]
     add_index :raffle_drawings, :drawn_at
     
     # Now that raffle_drawings exists, add the foreign key from raffle_tickets
-    add_foreign_key :raffle_tickets, :raffle_drawings
+    add_foreign_key :raffle_tickets, :raffle_drawings, validate: false
   end
 end

@@ -700,6 +700,44 @@
       opacity: 0;
       pointer-events: none;
     }
+
+    .initial-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem 2rem;
+      gap: 1.5rem;
+    }
+
+    .initial-loading p {
+      color: #6b7280;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    .progress-bar-track {
+      width: 300px;
+      height: 6px;
+      background: rgba(64, 43, 32, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 30%;
+      background: #92400e;
+      border-radius: 3px;
+      animation: loading-progress 1.5s ease-in-out infinite;
+      transition: width 0.3s ease;
+    }
+
+    @keyframes loading-progress {
+      0% { width: 10%; margin-left: 0; }
+      50% { width: 40%; margin-left: 30%; }
+      100% { width: 10%; margin-left: 90%; }
+    }
   </style>
 <% end %>
 
@@ -711,7 +749,7 @@
     </div>
     <div class="review-stats">
       <span class="stat-badge" id="unreviewed-count">
-        <span id="count-number"><%= @total_unreviewed %></span> left
+        <span id="count-number">...</span> left
       </span>
       <span class="keyboard-hint">
         <kbd>Enter</kbd> Save | <kbd>Esc</kbd> Skip
@@ -720,15 +758,12 @@
   </div>
 
   <div id="review-content">
-    <% if @record %>
-      <%= render partial: "record_card", locals: { record: @record, duplicates: @duplicates } %>
-    <% else %>
-      <div class="no-records">
-        <h2>🎉 All Done!</h2>
-        <p>There are no more records to review.</p>
-        <a href="<%= admin_path %>" class="save-button" style="display: inline-block; text-decoration: none; margin-top: 1rem;">Back to Admin</a>
+    <div class="initial-loading" id="initial-loading">
+      <p>Loading next record...</p>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill"></div>
       </div>
-    <% end %>
+    </div>
   </div>
 </div>
 
@@ -739,11 +774,11 @@
 <div class="status-message hidden" id="status-message"></div>
 
 <script>
-  let currentRecordId = '<%= @record&.dig(:id) || "" %>';
-  let currentRecord = <%= @record.to_json.html_safe %>;
-  let currentDuplicates = <%= @duplicates.to_json.html_safe %>;
+  let currentRecordId = '';
+  let currentRecord = null;
+  let currentDuplicates = [];
   let isLoading = false;
-  
+
   // Prefetch queue - holds up to 2 records ahead
   let prefetchQueue = [];
   let prefetchInProgress = false;
@@ -754,12 +789,19 @@
   function initReviewDashboard() {
     document.removeEventListener('keydown', handleKeyDown);
     document.addEventListener('keydown', handleKeyDown);
-    setupDuplicateCheckboxes();
-    
+
     // Clear prefetch queue on page load (Turbo navigation)
     prefetchQueue = [];
     prefetchInProgress = false;
-    
+
+    // Fetch the first record client-side
+    if (!currentRecord) {
+      fetchInitialRecord();
+      return;
+    }
+
+    setupDuplicateCheckboxes();
+
     // Override browser form restoration with actual record data
     if (currentRecord) {
       const playableInput = document.getElementById('edit-playable-url');
@@ -774,6 +816,79 @@
     }
     
     prefetchNextRecord();
+  }
+
+  function fetchInitialRecord() {
+    let totalChecked = 0;
+    let queueTotal = 0;
+
+    function updateLoadingProgress() {
+      const loading = document.getElementById('initial-loading');
+      if (!loading) return;
+      const msg = loading.querySelector('p');
+      if (queueTotal > 0) {
+        const pct = Math.round((totalChecked / queueTotal) * 100);
+        msg.textContent = `Checking records... ${totalChecked} / ${queueTotal} (${pct}%)`;
+        const fill = loading.querySelector('.progress-bar-fill');
+        if (fill) {
+          fill.style.animation = 'none';
+          fill.style.width = pct + '%';
+          fill.style.marginLeft = '0';
+        }
+      }
+    }
+
+    function checkBatch() {
+      fetch('/admin/ysws-final-review/record/next?progressive=true', {
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        totalChecked += data.checked || 0;
+        if (data.queue_total) queueTotal = data.queue_total;
+
+        if (data.success && data.record) {
+          // Render record immediately with no duplicates
+          currentRecord = data.record;
+          currentRecordId = data.record.id;
+          currentDuplicates = [];
+          renderRecord(currentRecord, currentDuplicates);
+          prefetchNextRecord();
+
+          // Fetch duplicates + count in background
+          fetch(`/admin/ysws-final-review/record/${data.record.id}`, {
+            headers: {
+              'Accept': 'application/json',
+              'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+            }
+          })
+          .then(r => r.json())
+          .then(full => {
+            if (full.success) {
+              currentDuplicates = full.duplicates || [];
+              renderRecord(currentRecord, currentDuplicates);
+              if (full.total_unreviewed !== undefined) {
+                document.getElementById('count-number').textContent = full.total_unreviewed;
+              }
+            }
+          });
+        } else if (data.still_searching) {
+          updateLoadingProgress();
+          checkBatch();
+        } else {
+          renderNoRecords();
+        }
+      })
+      .catch(() => {
+        const container = document.getElementById('review-content');
+        container.innerHTML = '<div class="no-records"><h2>Error</h2><p>Failed to load record. Please refresh.</p></div>';
+      });
+    }
+
+    checkBatch();
   }
 
   function prefetchNextRecord() {

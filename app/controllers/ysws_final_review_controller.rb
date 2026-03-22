@@ -27,22 +27,43 @@ class YswsFinalReviewController < ApplicationController
 
   PII_FIELDS = %w[first_name last_name email slack_username address_line_1 address_line_2 city state country zip birthday].freeze
 
-  SOUTH_ASIA_COUNTRIES = %w[India Pakistan Bangladesh Nepal Sri\ Lanka Bhutan Maldives Afghanistan].freeze
-  MIDDLE_EAST_COUNTRIES = %w[
-    Saudi\ Arabia United\ Arab\ Emirates Qatar Kuwait Bahrain Oman Yemen
-    Iraq Iran Jordan Lebanon Syria Israel Palestine Turkey Egypt
-  ].freeze
+  SOUTH_ASIA_COUNTRIES = %w[IN PK BD NP LK BT MV AF].freeze
+  MIDDLE_EAST_COUNTRIES = %w[SA AE QA KW BH OM YE IQ IR JO LB SY IL PS TR EG].freeze
 
   def index
-    @record = fetch_next_unreviewed_record
-    @duplicates = @record ? find_duplicates(@record) : []
-    @total_unreviewed = count_unreviewed_records
+    # Render the page shell immediately; JS will fetch the first record client-side
+    @record = nil
+    @duplicates = []
+    @total_unreviewed = nil
   end
 
   def fetch_record
     record_id = params[:id]
     skip_count = ActiveModel::Type::Boolean.new.cast(params[:skip_count])
-    
+    progressive = ActiveModel::Type::Boolean.new.cast(params[:progressive])
+
+    if record_id == "next" && progressive
+      result = check_next_batch
+      if result[:found]
+        render json: {
+          success: true,
+          record: result[:record],
+          checked: result[:checked],
+          remaining: result[:remaining],
+          queue_total: result[:queue_total]
+        }
+      else
+        render json: {
+          success: false,
+          still_searching: result[:remaining] > 0,
+          checked: result[:checked],
+          remaining: result[:remaining],
+          queue_total: result[:queue_total]
+        }
+      end
+      return
+    end
+
     if record_id == "next"
       record = fetch_next_unreviewed_record
     else
@@ -51,9 +72,9 @@ class YswsFinalReviewController < ApplicationController
 
     if record
       duplicates = find_duplicates(record)
-      response = { 
-        success: true, 
-        record: record, 
+      response = {
+        success: true,
+        record: record,
         duplicates: duplicates
       }
       response[:total_unreviewed] = count_unreviewed_records unless skip_count
@@ -67,7 +88,7 @@ class YswsFinalReviewController < ApplicationController
     record_id = params[:id]
     skip_next = ActiveModel::Type::Boolean.new.cast(params[:skip_next])
     skip_count = ActiveModel::Type::Boolean.new.cast(params[:skip_count])
-    
+
     fields_to_update = {}
     
     fields_to_update["Playable URL"] = params[:playable_url] if params[:playable_url].present?
@@ -98,56 +119,48 @@ class YswsFinalReviewController < ApplicationController
   def squash_records
     primary_record_id = params[:primary_id]
     duplicate_ids = params[:duplicate_ids] || []
-    
+
     return render json: { success: false, error: "No primary record specified" } unless primary_record_id.present?
     return render json: { success: false, error: "No duplicates to squash" } if duplicate_ids.empty?
 
     primary_fields = {
       "Optional - Override Hours Spent" => params[:combined_override_hours].to_f,
       "Optional - Override Hours Spent Justification" => params[:combined_justification],
-      "Final review done?" => true,
-      "From field: Squashed into" => duplicate_ids
+      "Final review done?" => true
     }
     primary_fields["Playable URL"] = params[:playable_url] if params[:playable_url].present?
     primary_fields["Code URL"] = params[:code_url] if params[:code_url].present?
     primary_fields["Description"] = params[:combined_description] if params[:combined_description].present?
 
     primary_result = update_airtable_record(primary_record_id, primary_fields)
-    
+
     unless primary_result[:success]
       return render json: { success: false, error: "Failed to update primary record: #{primary_result[:error]}" }
     end
 
-    failed_updates = []
-    duplicate_ids.each do |dup_id|
-      dup_fields = {
-        "Squashed into" => [ primary_record_id ],
-        "Final review done?" => true
-      }
-      
-      result = update_airtable_record(dup_id, dup_fields)
-      failed_updates << dup_id unless result[:success]
-    end
+    dup_fields = {
+      "Squashed into" => [ primary_record_id ],
+      "Final review done?" => true,
+      "Optional - Override Hours Spent" => 0
+    }
 
-    if failed_updates.any?
-      render json: { 
-        success: true, 
-        message: "Squashed with #{failed_updates.length} failed updates",
-        failed_ids: failed_updates,
-        next_record: fetch_next_unreviewed_record,
-        duplicates: [],
-        total_unreviewed: count_unreviewed_records
-      }
-    else
-      next_record = fetch_next_unreviewed_record
-      render json: { 
-        success: true, 
-        message: "Successfully squashed #{duplicate_ids.length + 1} records",
-        next_record: next_record,
-        duplicates: next_record ? find_duplicates(next_record) : [],
-        total_unreviewed: count_unreviewed_records
-      }
-    end
+    # Run duplicate updates, next record fetch, and count all in parallel
+    dup_threads = duplicate_ids.map { |dup_id| Thread.new { [dup_id, update_airtable_record(dup_id, dup_fields)] } }
+    next_record_thread = Thread.new { fetch_next_unreviewed_record }
+    count_thread = Thread.new { count_unreviewed_records }
+
+    failed_updates = dup_threads.filter_map { |t| id, result = t.value; id unless result[:success] }
+    next_record = next_record_thread.value
+    total_unreviewed = count_thread.value
+
+    render json: {
+      success: true,
+      message: failed_updates.any? ? "Squashed with #{failed_updates.length} failed updates" : "Successfully squashed #{duplicate_ids.length + 1} records",
+      failed_ids: failed_updates.presence,
+      next_record: next_record,
+      duplicates: next_record ? find_duplicates(next_record) : [],
+      total_unreviewed: total_unreviewed
+    }
   end
 
   def github_commits
@@ -421,25 +434,63 @@ class YswsFinalReviewController < ApplicationController
     2
   end
 
+  def check_next_batch(batch_size: 5)
+    base_id = airtable_credentials[:base_id]
+    table_id = airtable_credentials[:table_id]
+    cache_key = "ysws_review_queue:#{base_id}:#{table_id}:v2"
+    total_key = "ysws_review_queue_total:#{base_id}:#{table_id}:v2"
+
+    queue = Rails.cache.read(cache_key)
+
+    unless queue.present?
+      queue = build_sorted_review_queue
+      Rails.cache.write(cache_key, queue)
+      Rails.cache.write(total_key, queue.length)
+      # Return immediately with queue info so the client can show progress
+      return { found: false, checked: 0, remaining: queue.length, queue_total: queue.length }
+    end
+
+    queue_total = Rails.cache.read(total_key) || queue.length
+    batch = queue.shift(batch_size)
+    Rails.cache.write(cache_key, queue)
+
+    checked = 0
+    threads = batch.map { |id| Thread.new { fetch_record_by_id(id) } }
+    records = threads.map(&:value)
+
+    records.each do |record|
+      checked += 1
+      next unless record
+      next if record[:final_review_done] == true || record[:squashed_into].present?
+      return { found: true, record: record, checked: checked, remaining: queue.length, queue_total: queue_total }
+    end
+
+    { found: false, checked: checked, remaining: queue.length, queue_total: queue_total }
+  end
+
   def fetch_next_unreviewed_record
     base_id = airtable_credentials[:base_id]
     table_id = airtable_credentials[:table_id]
-    cache_key = "ysws_review_queue:#{base_id}:#{table_id}:v1"
+    cache_key = "ysws_review_queue:#{base_id}:#{table_id}:v2"
 
     queue = Rails.cache.read(cache_key)
 
     if queue.present?
-      # Try candidates from the cached queue, validating each is still unreviewed
+      # Fetch candidates in parallel batches to find the first valid one
       while queue.any?
-        candidate_id = queue.shift
+        batch = queue.shift(5)
         Rails.cache.write(cache_key, queue)
 
-        record = fetch_record_by_id(candidate_id)
-        next unless record
-        # Skip if it's been reviewed or squashed since we cached it
-        next if record_reviewed_or_squashed?(candidate_id)
+        threads = batch.map do |candidate_id|
+          Thread.new { fetch_record_by_id(candidate_id) }
+        end
+        records = threads.map(&:value)
 
-        return record
+        records.each do |record|
+          next unless record
+          next if record[:final_review_done] == true || record[:squashed_into].present?
+          return record
+        end
       end
 
       # Queue exhausted, fall through to rebuild
@@ -487,18 +538,6 @@ class YswsFinalReviewController < ApplicationController
     all_records.sort_by { |r| region_priority(r[:country]) }.map { |r| r[:id] }
   end
 
-  def record_reviewed_or_squashed?(record_id)
-    base_id = airtable_credentials[:base_id]
-    table_id = airtable_credentials[:table_id]
-    fields_param = ["Final review done?", "Squashed into"].map { |f| "fields[]=#{URI.encode_www_form_component(f)}" }.join("&")
-    uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}/#{record_id}?#{fields_param}")
-
-    response = make_airtable_request(:get, uri)
-    return true unless response[:success]
-
-    fields = response[:data]["fields"]
-    fields["Final review done?"] == true || fields["Squashed into"].present?
-  end
 
   def fetch_record_by_id(record_id)
     api_key = airtable_credentials[:api_key]
@@ -598,7 +637,7 @@ class YswsFinalReviewController < ApplicationController
     if response.is_a?(Net::HTTPSuccess)
       { success: true, data: JSON.parse(response.body) }
     else
-      Rails.logger.error "Airtable API error: #{response.code} - #{response.body}"
+      Rails.logger.error "Airtable API error: #{method.upcase} #{uri} - #{response.code} - #{response.body}"
       { success: false, error: "HTTP #{response.code}: #{response.body}" }
     end
   rescue => e
@@ -636,7 +675,9 @@ class YswsFinalReviewController < ApplicationController
       state: fields["State / Province"],
       country: fields["Country"],
       zip: fields["ZIP / Postal Code"],
-      birthday: fields["Birthday"]
+      birthday: fields["Birthday"],
+      final_review_done: fields["Final review done?"],
+      squashed_into: fields["Squashed into"]
     }
   end
 end
