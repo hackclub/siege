@@ -294,7 +294,51 @@
       bottom: 35%;
     }
   }
+
+  .ended-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1100;
+    padding: 0.6rem 1rem;
+    background-color: #2f2f2f;
+    color: #ffffff;
+    font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .ended-banner a {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+
+  .top-left-logo {
+    top: 2.75rem;
+  }
+
+  .top-right-button {
+    top: 4rem;
+  }
+
+  @media (max-width: 600px) {
+    .ended-banner {
+      font-size: 1rem;
+    }
+
+    .top-left-logo {
+      top: 3.5rem;
+    }
+
+    .top-right-button {
+      top: 5rem;
+    }
+  }
 </style>
+
+<div class="ended-banner">
+  Siege has ended! Check out <a href="https://hackclub.com/programs" target="_blank" rel="noopener">hackclub.com/programs</a> for new programs.
+</div>
 
 <!-- Top Right Sign-in Button -->
 <div class="top-right-button">
