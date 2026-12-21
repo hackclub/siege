@@ -1,5 +1,5 @@
 class Admin::MystereepleShopItemsController < AdminController
-  before_action :set_shop_item, only: [:show, :edit, :update, :destroy]
+  before_action :set_shop_item, only: [ :show, :edit, :update, :destroy ]
 
   def index
     @shop_items = MystereepleShopItem.all.order(:name)
@@ -22,7 +22,7 @@ class Admin::MystereepleShopItemsController < AdminController
         actor: current_user,
         details: { item_id: @shop_item.id, name: @shop_item.name, cost: @shop_item.cost, limit: @shop_item.limit }
       )
-      redirect_to admin_mystereeple_shop_items_path, notice: 'Mystereeple shop item was successfully created.'
+      redirect_to admin_mystereeple_shop_items_path, notice: "Mystereeple shop item was successfully created."
     else
       render :new, status: :unprocessable_entity
     end
@@ -38,7 +38,7 @@ class Admin::MystereepleShopItemsController < AdminController
         actor: current_user,
         details: { item_id: @shop_item.id, name: @shop_item.name, cost: @shop_item.cost, limit: @shop_item.limit }
       )
-      redirect_to admin_mystereeple_shop_items_path, notice: 'Mystereeple shop item was successfully updated.'
+      redirect_to admin_mystereeple_shop_items_path, notice: "Mystereeple shop item was successfully updated."
     else
       render :edit, status: :unprocessable_entity
     end
@@ -51,7 +51,7 @@ class Admin::MystereepleShopItemsController < AdminController
       actor: current_user,
       details: { item_id: @shop_item.id, name: @shop_item.name }
     )
-    redirect_to admin_mystereeple_shop_items_path, notice: 'Mystereeple shop item was successfully deleted.'
+    redirect_to admin_mystereeple_shop_items_path, notice: "Mystereeple shop item was successfully deleted."
   end
 
   private

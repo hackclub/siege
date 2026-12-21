@@ -61,7 +61,7 @@ class SyncPhoneRubyUnlockJob < ApplicationJob
     attempt = 0
     begin
       attempt += 1
-      return yield
+      yield
     rescue => e
       if rate_limit_error?(e) && attempt < max_attempts
         wait = rate_limit_wait_seconds(e)

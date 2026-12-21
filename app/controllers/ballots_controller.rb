@@ -24,7 +24,7 @@ class BallotsController < ApplicationController
 
       # Update the ballot
       @ballot.update!(voted: true, reasoning: reasoning)
-      
+
       # Mark all associated votes as voted
       @ballot.votes.update_all(voted: true)
 
@@ -34,7 +34,7 @@ class BallotsController < ApplicationController
 
       # Check if coins have already been awarded for this ballot
       existing_audit = current_user.audit_logs.find do |log|
-        log["action"] == "Ballot submitted" && 
+        log["action"] == "Ballot submitted" &&
         log.dig("details", "ballot_id") == @ballot.id
       end
 

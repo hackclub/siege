@@ -20,16 +20,16 @@ class SlackNotificationService
 
   def send_review_notification(project, review_status, feedback_changed, video_changed = false, reviewer = nil, include_reviewer_handle = false)
     return unless project.user.slack_id.present?
-    
+
     # Get reviewer handle for mention if requested
     reviewer_mention = "A stonemason"
     if include_reviewer_handle && reviewer&.slack_id.present?
       reviewer_mention = "<@#{reviewer.slack_id}>"
     end
-    
+
     # Check if there's video content (only for rejections and comments, not approvals)
     video_text = video_changed && project.reviewer_video.attached? ? " 📹 They also left you a video review!" : ""
-    
+
     case review_status
     when "reject"
       # Always send cracks in wall message for rejections
@@ -50,7 +50,7 @@ class SlackNotificationService
         message = "Great news! #{reviewer_mention} approved your #{project.name} project!"
       end
       send_direct_message(project.user.slack_id, message)
-      
+
       # Also send pending voting notification for approved projects
       message = "The diplomats have been sent out to preach about #{project.name}! They should be back in a few days to report how it went..."
       send_direct_message(project.user.slack_id, message)
@@ -62,7 +62,7 @@ class SlackNotificationService
         message = "Good news! #{reviewer_mention} approved your #{project.name} project!"
       end
       send_direct_message(project.user.slack_id, message)
-      
+
       # Send waiting for finalization notification
       message = "Because your project didn't follow the theme, it'll skip voting and go directly to review."
       send_direct_message(project.user.slack_id, message)
@@ -88,7 +88,7 @@ class SlackNotificationService
 
     # Send message to the specified channel
     channel_message = "Message from #{username}: #{reply_text}"
-    
+
     @client.chat_postMessage(
       channel: REPLY_CHANNEL_ID,
       text: channel_message

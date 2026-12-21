@@ -5,30 +5,30 @@ module ApplicationHelper
   def hour_goal_display
     10
   end
-  
+
   # Get effective hour goal for a user in a specific week (using UserWeek total offset)
   def effective_hour_goal(user, week_number)
     user_week = UserWeek.find_by(user: user, week: week_number)
-    return user_week&.effective_hour_goal || (week_number == 5 ? 9 : 10)
+    user_week&.effective_hour_goal || (week_number == 5 ? 9 : 10)
   end
-  
+
   # Get effective hour goal for current week (for display)
   def current_week_effective_hour_goal
     return 10 unless current_user
     effective_hour_goal(current_user, current_week_number)
   end
-  
+
   # Get effective hour goal in seconds
   def effective_hour_goal_seconds(user, week_number)
     effective_hour_goal(user, week_number) * 3600
   end
-  
+
   # Get mercenary count for a specific week (using UserWeek)
   def mercenary_count_for_week(user, week_number)
     user_week = UserWeek.find_by(user: user, week: week_number)
-    return user_week&.mercenary_offset || 0
+    user_week&.mercenary_offset || 0
   end
-  
+
   # Fetch Hackatime projects list for a range; returns an array of hashes with name, total_seconds, percent, etc.
   def hackatime_projects_for(start_date_str, end_date_str)
     hackatime_projects_for_user(current_user, start_date_str, end_date_str)
@@ -382,7 +382,7 @@ module ApplicationHelper
       dst_end = Date.new(year, 11, 1 + (7 - Date.new(year, 11, 1).wday) % 7) # First Sunday in November
 
       start_offset = start_date_time.to_date.between?(dst_start, dst_end) ? "-0400" : "-0500"
-      
+
       end_date_time = Date.parse(adjusted_end_date).to_time
       end_offset = end_date_time.to_date.between?(dst_start, dst_end) ? "-0400" : "-0500"
     end
@@ -456,7 +456,7 @@ module ApplicationHelper
 
   def markdown(text)
     return "" if text.blank?
-    
+
     renderer = Redcarpet::Render::HTML.new(
       filter_html: true,
       no_images: true,
@@ -464,7 +464,7 @@ module ApplicationHelper
       safe_links_only: true,
       hard_wrap: true
     )
-    
+
     markdown = Redcarpet::Markdown.new(renderer,
       autolink: true,
       no_intra_emphasis: true,
@@ -473,7 +473,7 @@ module ApplicationHelper
       tables: false,
       fenced_code_blocks: true
     )
-    
+
     markdown.render(text).html_safe
   end
 
@@ -544,7 +544,7 @@ module ApplicationHelper
   def format_shop_item_name(name)
     # Load tech tree data to look up IDs
     tech_tree_data = JSON.parse(File.read(Rails.root.join("config", "tech_tree_data.json")))
-    
+
     # Search through all categories and devices
     tech_tree_data.each do |category_name, category_data|
       next unless category_data["branches"]

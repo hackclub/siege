@@ -30,7 +30,7 @@ class RaffleTicket < ApplicationRecord
   def self.user_stats_for_item(item_name)
     for_item(item_name)
       .group(:user_id)
-      .select('user_id, COUNT(*) as total_tickets, 
+      .select('user_id, COUNT(*) as total_tickets,
                SUM(CASE WHEN used = false THEN 1 ELSE 0 END) as unused_tickets,
                SUM(coins_spent) as total_spent,
                MAX(CASE WHEN granted_by_admin = true THEN 1 ELSE 0 END) as has_granted_tickets')

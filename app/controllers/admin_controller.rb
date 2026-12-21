@@ -23,11 +23,11 @@ class AdminController < ApplicationController
     @selected_week = params[:week].present? ? params[:week].to_i : view_context.current_week_number - 1
     @project_name_filter = params[:project_name]
     @user_name_filter = params[:user_name]
-    
+
     # Clean up array params by removing blank values
     @status_filter = params[:status].is_a?(Array) ? params[:status].reject(&:blank?) : nil
     @fraud_status_filter = params[:fraud_status].is_a?(Array) ? params[:fraud_status].reject(&:blank?) : nil
-    
+
     @airtable_status_filter = params[:airtable_status]
     @min_vote_score = params[:min_vote_score]
     @min_hours = params[:min_hours]
@@ -40,7 +40,7 @@ class AdminController < ApplicationController
 
     # Get week date range
     week_range = view_context.week_date_range(@selected_week)
-    
+
     if week_range
       week_start_date = Date.parse(week_range[0])
       week_end_date = Date.parse(week_range[1])
@@ -61,12 +61,12 @@ class AdminController < ApplicationController
       end
 
       if @status_filter.present?
-        statuses = @status_filter.is_a?(Array) ? @status_filter : [@status_filter]
+        statuses = @status_filter.is_a?(Array) ? @status_filter : [ @status_filter ]
         @projects = @projects.where(status: statuses)
       end
 
       if @fraud_status_filter.present?
-        fraud_statuses = @fraud_status_filter.is_a?(Array) ? @fraud_status_filter : [@fraud_status_filter]
+        fraud_statuses = @fraud_status_filter.is_a?(Array) ? @fraud_status_filter : [ @fraud_status_filter ]
         @projects = @projects.where(fraud_status: fraud_statuses)
       end
 
@@ -81,17 +81,17 @@ class AdminController < ApplicationController
       @project_data = @projects.map do |project|
         votes = project.votes.where(voted: true)
         average_score = votes.any? ? votes.average(:star_count).to_f.round(2) : 0
-        
+
         # Calculate time and coins
-        time_seconds = view_context.user_hackatime_time_for_projects(project.user, [project], project.effective_time_range)
+        time_seconds = view_context.user_hackatime_time_for_projects(project.user, [ project ], project.effective_time_range)
         raw_hours = (time_seconds / 3600.0).round(2)
-        
+
         # Determine if project followed theme by checking audit logs
         theme_status = "unknown"
         latest_status_update = project.user.audit_logs
           .select { |log| log["action"] == "Project status updated" && log["details"]["project_id"] == project.id }
           .max_by { |log| Time.parse(log["timestamp"]) rescue Time.at(0) }
-        
+
         if latest_status_update
           new_status = latest_status_update.dig("details", "new_status")
           if new_status == "pending_voting"
@@ -100,7 +100,7 @@ class AdminController < ApplicationController
             theme_status = "no"
           end
         end
-        
+
         # Calculate default vote multiplier
         if average_score > 0
           vote_multiplier = average_score
@@ -109,19 +109,19 @@ class AdminController < ApplicationController
         elsif theme_status == "yes"
           vote_multiplier = 3.0
         else
-          vote_multiplier = [average_score, 1].max
+          vote_multiplier = [ average_score, 1 ].max
         end
-        
+
         # Check if user is under goal (for weeks 5+, working users, but not week 15)
         # Allow up to 10 minutes (0.167 hours) under goal
         user_is_out = project.user.status == "out"
         under_goal = false
         hour_goal = view_context.effective_hour_goal(project.user, @selected_week)
-        
+
         if @selected_week >= 5 && @selected_week != 15 && project.user.status == "working"
           under_goal = raw_hours < (hour_goal - 0.167)
         end
-        
+
         # Calculate coins using "out" formula if user is out OR under goal
         if user_is_out || under_goal
           reviewer_bonus = project&.reviewer_multiplier || 2.0
@@ -130,7 +130,7 @@ class AdminController < ApplicationController
         else
           calculated_coins = calculate_project_coins(project.user, project, raw_hours, vote_multiplier, @selected_week)
         end
-        
+
         {
           project: project,
           average_score: average_score,
@@ -157,24 +157,24 @@ class AdminController < ApplicationController
 
       # Find users with no projects or only building projects in this week (only "working" status, excludes banned/out/new)
       all_users_in_week = User.where(status: "working").includes(:projects)
-      
+
       @users_without_projects = []
       all_users_in_week.each do |user|
         # Skip users with effective hour goal of 0 (mercenaries with full offset)
         effective_goal = view_context.effective_hour_goal(user, @selected_week)
         next if effective_goal <= 0
-        
+
         # Get user's visible projects in this week
         user_projects = user.projects.visible.where(
           created_at: week_start_date.beginning_of_day..week_end_date.end_of_day
         )
-        
+
         # Skip if filters don't match
         if @user_name_filter.present?
           escaped_name = ActiveRecord::Base.connection.quote_string(@user_name_filter)
           next unless user.name.downcase.include?(@user_name_filter.downcase)
         end
-        
+
         if user_projects.empty?
           # User has no projects this week
           @users_without_projects << {
@@ -207,7 +207,7 @@ class AdminController < ApplicationController
     @owner_filter = params[:owner].presence
     @status_filter = params[:status].presence
     @week_filter = params[:week].presence
-    @show_hidden = current_user&.super_admin? && params[:show_hidden] == 'true'
+    @show_hidden = current_user&.super_admin? && params[:show_hidden] == "true"
 
     # Only show hidden projects if super admin has explicitly checked the box
     if @show_hidden
@@ -449,12 +449,12 @@ class AdminController < ApplicationController
     begin
       # Clear all GitHub commit caches
       cleared_count = 0
-      
+
       # Since SolidCache doesn't support delete_matched, we'll need to clear manually
       # This is a simplified approach - in production you might want to track cache keys
       Rails.cache.clear
       cleared_count = "all"
-      
+
       redirect_to admin_path, notice: "GitHub commit cache cleared (#{cleared_count} entries). Fresh data will be loaded on next page load."
     rescue => e
       redirect_to admin_path, alert: "Failed to clear GitHub cache: #{e.message}"
@@ -545,9 +545,9 @@ class AdminController < ApplicationController
     @current_week_effective_goal = view_context.effective_hour_goal(@user, view_context.current_week_number)
     @current_week_progress = if @current_week_effective_goal > 0
                                (@current_week_seconds / (@current_week_effective_goal * 3600.0) * 100).round(1)
-                             else
+    else
                                100
-                             end
+    end
     @current_week_readable = view_context.format_time_from_seconds(@current_week_seconds)
 
     # Get user's total coins and project count
@@ -772,12 +772,12 @@ class AdminController < ApplicationController
 
   def mark_time_traveller_used
     purchase = ShopPurchase.find(params[:id])
-    
+
     if purchase.item_name != "Time travelling mercenary"
       redirect_to admin_user_details_path(purchase.user), alert: "This is not a time travelling mercenary purchase."
       return
     end
-    
+
     if purchase.update(fulfilled: true)
       @unfulfilled_count = purchase.user.shop_purchases.unfulfilled.count
       @fulfilled_count = purchase.user.shop_purchases.fulfilled.count
@@ -916,33 +916,33 @@ class AdminController < ApplicationController
 
   def bulk_set_out
     user_ids = params[:user_ids]
-    
+
     unless user_ids.is_a?(Array) && user_ids.any?
       render json: { success: false, error: "No user IDs provided" }
       return
     end
-    
+
     # Limit to 25 users for safety and filter to only "working" users
     users = User.where(id: user_ids, status: "working").limit(25)
-    
+
     if users.empty?
       render json: { success: false, error: "No working users to mark as out" }
       return
     end
-    
+
     success_count = 0
     failed_users = []
     updated_user_ids = []
-    
+
     users.each do |user|
       old_status = user.status
-      
+
       # Hide any building projects for this user
       user.projects.where(status: "building", hidden: false).each do |project|
         project.update(hidden: true)
         Rails.logger.info "Bulk action: Hidden building project #{project.id} for user #{user.id}"
       end
-      
+
       if user.update(status: "out")
         # Log status change
         user.add_audit_log(
@@ -959,16 +959,16 @@ class AdminController < ApplicationController
         failed_users << user.name
       end
     end
-    
+
     if failed_users.empty?
-      render json: { 
-        success: true, 
+      render json: {
+        success: true,
         message: "Successfully marked #{success_count} user#{success_count != 1 ? 's' : ''} as out",
         updated_user_ids: updated_user_ids
       }
     else
-      render json: { 
-        success: true, 
+      render json: {
+        success: true,
         message: "Marked #{success_count} user#{success_count != 1 ? 's' : ''} as out. Failed: #{failed_users.join(', ')}",
         updated_user_ids: updated_user_ids
       }
@@ -1045,7 +1045,7 @@ class AdminController < ApplicationController
     return unless find_user_safely
 
     old_status = @user.status
-    
+
     if @user.update(status: "approved")
       @user.add_audit_log(
         action: "User quick approved with notification",
@@ -1156,7 +1156,7 @@ class AdminController < ApplicationController
 
       # Handle show hidden projects checkbox - all users respect this setting
       @show_hidden = params[:show_hidden] == "1"
-      
+
       # Pre-fetch all projects for the selected week to avoid N+1 queries
       if @show_hidden
         # Show all projects including hidden ones
@@ -1214,7 +1214,7 @@ class AdminController < ApplicationController
 
         # Get average score from pre-fetched data
         average_score = project ? vote_averages[project.id] : nil
-        
+
         # Get UserWeek data for this week
         user_week = UserWeek.find_by(user: user, week: @selected_week)
         mercenary_count = user_week&.mercenary_offset || 0
@@ -1249,11 +1249,11 @@ class AdminController < ApplicationController
         when "building", "submitted", "pending_voting", "waiting_for_review", "finished"
           data[:project]&.status == status_filter
         when "pending_voting_and_waiting"
-          data[:project]&.status.in?(["pending_voting", "waiting_for_review"])
+          data[:project]&.status.in?([ "pending_voting", "waiting_for_review" ])
         when "all"
           true
         else
-          data[:project]&.status.in?(["pending_voting", "waiting_for_review"]) # fallback to both
+          data[:project]&.status.in?([ "pending_voting", "waiting_for_review" ]) # fallback to both
         end
       end
 
@@ -1267,7 +1267,7 @@ class AdminController < ApplicationController
           when "unchecked", "sus", "fraud", "good"
             data[:project]&.fraud_status == fraud_status_filter
           when "good_and_unchecked"
-            data[:project]&.fraud_status.in?(["good", "unchecked"])
+            data[:project]&.fraud_status.in?([ "good", "unchecked" ])
           when "all"
             true
           else
@@ -1369,29 +1369,29 @@ class AdminController < ApplicationController
 
   def github_commits
     Rails.logger.info "[GitHubCommits] Starting github_commits for project #{params[:project_id]}, week #{params[:week]}"
-    
+
     project = Project.find(params[:project_id])
     repo_url = project.repo_url
     week = params[:week].to_i
-    
+
     # Extract owner/repo from GitHub URL
     match = repo_url&.match(%r{github\.com[/:]([\w-]+)/([\w.-]+?)(?:\.git)?(?:/|$)})
     unless match
-      render json: { error: 'Invalid GitHub URL' }, status: :bad_request
+      render json: { error: "Invalid GitHub URL" }, status: :bad_request
       return
     end
-    
+
     owner = match[1]
-    repo = match[2].gsub(/\.git$/, '')
-    
+    repo = match[2].gsub(/\.git$/, "")
+
     # Get week date range
     week_range = view_context.week_date_range(week)
     week_start = Date.parse(week_range[0])
     week_end = Date.parse(week_range[1])
-    
+
     # Create cache key with version to handle date parsing changes
     cache_key = "github_commits_v2:#{owner}:#{repo}:#{week_start}:#{week_end}"
-    
+
     # Try to get from cache first
     cached_data = Rails.cache.read(cache_key)
     if cached_data
@@ -1399,67 +1399,67 @@ class AdminController < ApplicationController
       render json: cached_data
       return
     end
-    
+
     Rails.logger.info "[GitHubCommits] Cache miss for key: #{cache_key}, fetching fresh data"
-    
+
     # Use gh-proxy if available, otherwise GitHub API
-    base_url = ENV['GH_PROXY_API_KEY'].present? ? 'https://gh-proxy.hackclub.com/gh' : 'https://api.github.com'
-    headers = ENV['GH_PROXY_API_KEY'].present? ? { 'X-API-Key' => ENV['GH_PROXY_API_KEY'] } : {}
-    
+    base_url = ENV["GH_PROXY_API_KEY"].present? ? "https://gh-proxy.hackclub.com/gh" : "https://api.github.com"
+    headers = ENV["GH_PROXY_API_KEY"].present? ? { "X-API-Key" => ENV["GH_PROXY_API_KEY"] } : {}
+
     begin
       # Set up HTTP client with timeout
       http = Net::HTTP.new(URI(base_url).host, URI(base_url).port)
       http.use_ssl = true
       http.read_timeout = 10
       http.open_timeout = 5
-      
+
       # Fetch commits (get more to ensure we capture the week)
       uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits?per_page=100")
       request = Net::HTTP::Get.new(uri)
       headers.each { |k, v| request[k] = v }
-      request['Accept'] = 'application/vnd.github+json'
-      
+      request["Accept"] = "application/vnd.github+json"
+
       response = http.request(request)
       unless response.is_a?(Net::HTTPSuccess)
         render json: { error: "GitHub API error: #{response.code}" }, status: :service_unavailable
         return
       end
-      
+
       commits = JSON.parse(response.body)
-      
+
       # Categorize commits
       before_week_commits = 0
       week_commit_urls = []
-      
+
       Rails.logger.info "[GitHubCommits] Processing #{commits.length} total commits for week #{week_start} to #{week_end}"
-      
+
       commits.each do |commit|
-        commit_date = DateTime.parse(commit.dig('commit', 'author', 'date'))
-        
+        commit_date = DateTime.parse(commit.dig("commit", "author", "date"))
+
         if commit_date < week_start.beginning_of_day
           before_week_commits += 1
         elsif commit_date >= week_start.beginning_of_day && commit_date <= week_end.end_of_day
           week_commit_urls << {
-            sha: commit['sha'],
-            date: commit.dig('commit', 'author', 'date'),
-            message: commit.dig('commit', 'message')&.split("\n")&.first,
-            author: commit.dig('commit', 'author', 'name')
+            sha: commit["sha"],
+            date: commit.dig("commit", "author", "date"),
+            message: commit.dig("commit", "message")&.split("\n")&.first,
+            author: commit.dig("commit", "author", "name")
           }
           Rails.logger.info "[GitHubCommits] Found week commit: #{commit['sha'][0..7]} - #{commit.dig('commit', 'message')&.split("\n")&.first}"
         end
       end
-      
+
       Rails.logger.info "[GitHubCommits] Categorized: #{before_week_commits} before week, #{week_commit_urls.length} in week"
-      
+
       # Fetch details for week commits in parallel using threads with connection pooling
       week_commits = []
       if week_commit_urls.any?
         Rails.logger.info "[GitHubCommits] Found #{week_commit_urls.length} commits in week, fetching details in parallel..."
-        
+
         threads = []
         mutex = Mutex.new
         completed_count = 0
-        
+
         week_commit_urls.each_with_index do |commit_info, index|
           threads << Thread.new do
             begin
@@ -1468,20 +1468,20 @@ class AdminController < ApplicationController
               detail_http.use_ssl = true
               detail_http.read_timeout = 15
               detail_http.open_timeout = 10
-              
+
               detail_uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits/#{commit_info[:sha]}")
               detail_request = Net::HTTP::Get.new(detail_uri)
               headers.each { |k, v| detail_request[k] = v }
-              detail_request['Accept'] = 'application/vnd.github+json'
-              
+              detail_request["Accept"] = "application/vnd.github+json"
+
               detail_response = detail_http.request(detail_request)
               if detail_response.is_a?(Net::HTTPSuccess)
                 detail = JSON.parse(detail_response.body)
                 commit_data = commit_info.merge(
-                  additions: detail.dig('stats', 'additions') || 0,
-                  deletions: detail.dig('stats', 'deletions') || 0
+                  additions: detail.dig("stats", "additions") || 0,
+                  deletions: detail.dig("stats", "deletions") || 0
                 )
-                
+
                 mutex.synchronize do
                   week_commits << commit_data
                   completed_count += 1
@@ -1501,13 +1501,13 @@ class AdminController < ApplicationController
             end
           end
         end
-        
+
         # Wait for all threads to complete with timeout
         threads.each { |t| t.join(30) } # 30 second timeout per thread
-        
+
         Rails.logger.info "[GitHubCommits] Successfully processed #{week_commits.length} commits in parallel"
       end
-      
+
       result = {
         before_week_commits: before_week_commits,
         before_week_lines: before_week_commits * 50,
@@ -1515,10 +1515,10 @@ class AdminController < ApplicationController
         week_start: week_start.to_s,
         week_end: week_end.to_s
       }
-      
+
       # Cache the result for 1 hour
       Rails.cache.write(cache_key, result, expires_in: 1.hour)
-      
+
       render json: result
     rescue => e
       Rails.logger.error "[GitHubCommits] Error: #{e.message}"
@@ -1530,7 +1530,7 @@ class AdminController < ApplicationController
     @user = User.find(params[:user_id])
     @selected_week = params[:week].to_i
     use_calculated_amount = params[:use_calculated] == "true"
-    
+
     # Get week date range to find the project
     week_range = view_context.week_date_range(@selected_week)
     week_start_date = Date.parse(week_range[0])
@@ -1548,23 +1548,23 @@ class AdminController < ApplicationController
 
     # Get the old project coin value to calculate the difference
     old_coin_value = project.coin_value || 0
-    
+
     # Calculate the new project coin value
     if use_calculated_amount
       # Calculate based on project's stored multiplier
-      time_seconds = view_context.user_hackatime_time_for_projects(@user, [project], project.effective_time_range)
+      time_seconds = view_context.user_hackatime_time_for_projects(@user, [ project ], project.effective_time_range)
       raw_hours = (time_seconds / 3600.0).round(2)
-      
+
       # Get votes for average score calculation
       votes = Vote.joins(:ballot).includes(ballot: :user).where(project: project)
       cast_votes = votes.where(voted: true)
       average_score = cast_votes.any? ? cast_votes.average(:star_count).to_f.round(2) : 0
-      
+
       # Use stored multiplier or default to 2.0
       multiplier = project.reviewer_multiplier || 2.0
       base_coins = (raw_hours * average_score).round
       calculated_coins = (base_coins * multiplier).round
-      
+
       new_coin_value = calculated_coins
     else
       # Use manual amount from form as the new project value
@@ -1582,7 +1582,7 @@ class AdminController < ApplicationController
         # Set project's coin value to the new value
         project.skip_screenshot_validation!
         project.update!(coin_value: new_coin_value)
-        
+
         # Mark project as finished if not already
         if project.status != "finished"
           project.update_status!("finished", current_user, "Coins awarded and project marked as finished")
@@ -1594,17 +1594,17 @@ class AdminController < ApplicationController
         end
 
         action_word = coin_difference > 0 ? "Added" : (coin_difference < 0 ? "Removed" : "No change")
-        calculation_note = use_calculated_amount ? 
-          " (calculated: #{raw_hours}h × #{average_score} score × #{multiplier} multiplier)" : 
+        calculation_note = use_calculated_amount ?
+          " (calculated: #{raw_hours}h × #{average_score} score × #{multiplier} multiplier)" :
           " (manual entry)"
-        
+
         # Create appropriate message based on the change
         if coin_difference == 0
           message = "Project value set to #{new_coin_value} coins#{calculation_note}. No change to #{@user.name}'s balance (#{new_coins})."
         else
           message = "#{action_word} #{coin_difference.abs} coins #{coin_difference > 0 ? 'to' : 'from'} #{@user.name}#{calculation_note}. New balance: #{new_coins}, project value: #{new_coin_value}"
         end
-        
+
         render json: {
           success: true,
           message: message,
@@ -1629,13 +1629,13 @@ class AdminController < ApplicationController
       uw.arbitrary_offset = 0
       uw.mercenary_offset = 0
     end
-    
+
     old_offset = user_week.arbitrary_offset
     user_week.update!(arbitrary_offset: new_offset)
-    
+
     # Calculate new effective goal
     new_effective_goal = user_week.effective_hour_goal
-    
+
     render json: {
       success: true,
       message: "Updated arbitrary offset for #{@user.name} week #{@selected_week} from #{old_offset} to #{new_offset}. New effective goal: #{new_effective_goal} hours.",
@@ -1650,12 +1650,12 @@ class AdminController < ApplicationController
   def get_user_week_data
     @user = User.find(params[:user_id])
     week = params[:week].to_i
-    
+
     user_week = UserWeek.find_or_create_by(user: @user, week: week) do |uw|
       uw.arbitrary_offset = 0
       uw.mercenary_offset = 0
     end
-    
+
     render json: {
       mercenary_offset: user_week.mercenary_offset,
       arbitrary_offset: user_week.arbitrary_offset,
@@ -1783,9 +1783,9 @@ class AdminController < ApplicationController
             "coin_value" => project.coin_value || 0
           }
         )
-        
+
         # Don't send Slack notification here - it will be sent when coins are awarded
-        
+
         render json: {
           success: true,
           message: "Reviewer feedback updated for #{@user.name}'s project"
@@ -1985,12 +1985,12 @@ class AdminController < ApplicationController
       end
 
       @total_coins_in_economy = User.sum(:coins)
-      
+
       device_upgrade_items = PhysicalItem.where(digital: true).pluck(:name)
       unfulfilled_purchases = ShopPurchase.unfulfilled
       device_upgrade_purchases = ShopPurchase.where(item_name: device_upgrade_items)
       @total_unfulfilled_coins = unfulfilled_purchases.or(device_upgrade_purchases).distinct.sum(:coins_spent)
-      
+
       total_spent = ShopPurchase.sum(:coins_spent)
       @total_unfulfilled_and_unspent_coins = @total_unfulfilled_coins + (@total_coins_in_economy - total_spent)
     rescue NameError => e
@@ -2148,25 +2148,25 @@ class AdminController < ApplicationController
   end
 
   def bets
-    @bet_type = params[:bet_type] || 'personal'
+    @bet_type = params[:bet_type] || "personal"
     @user_filter = params[:user]
     @week_filter = params[:week]
     @min_coins = params[:min_coins]
     @max_coins = params[:max_coins]
-    @paid_out_filter = params[:paid_out].present? ? params[:paid_out] : 'false'
-    
-    if @bet_type == 'personal'
+    @paid_out_filter = params[:paid_out].present? ? params[:paid_out] : "false"
+
+    if @bet_type == "personal"
       @hours_goal_filter = params[:hours_goal]
       @goal_reached_filter = params[:goal_reached]
-      
+
       bets = PersonalBet.includes(:user).order(created_at: :desc)
       bets = bets.joins(:user).where("users.current_slack_display_name ILIKE ?", "%#{@user_filter}%") if @user_filter.present?
       bets = bets.where(week: @week_filter) if @week_filter.present?
       bets = bets.where("coin_amount >= ?", @min_coins) if @min_coins.present?
       bets = bets.where("coin_amount <= ?", @max_coins) if @max_coins.present?
-      bets = bets.where(paid_out: @paid_out_filter == 'true') if @paid_out_filter.present?
+      bets = bets.where(paid_out: @paid_out_filter == "true") if @paid_out_filter.present?
       bets = bets.where(hours_goal: @hours_goal_filter) if @hours_goal_filter.present?
-      
+
       @bets = bets.map do |bet|
         {
           bet: bet,
@@ -2174,41 +2174,41 @@ class AdminController < ApplicationController
           goal_reached: bet.goal_reached?
         }
       end
-      
-      @bets = @bets.select { |b| b[:goal_reached] == (@goal_reached_filter == 'true') } if @goal_reached_filter.present?
+
+      @bets = @bets.select { |b| b[:goal_reached] == (@goal_reached_filter == "true") } if @goal_reached_filter.present?
     else
       @min_hours = params[:min_hours]
       @max_hours = params[:max_hours]
       @goal_reached_filter = params[:goal_reached]
-      
+
       bets = GlobalBet.includes(:user).order(created_at: :desc)
       bets = bets.joins(:user).where("users.current_slack_display_name ILIKE ?", "%#{@user_filter}%") if @user_filter.present?
       bets = bets.where(week: @week_filter) if @week_filter.present?
       bets = bets.where("coin_amount >= ?", @min_coins) if @min_coins.present?
       bets = bets.where("coin_amount <= ?", @max_coins) if @max_coins.present?
-      bets = bets.where(paid_out: @paid_out_filter == 'true') if @paid_out_filter.present?
+      bets = bets.where(paid_out: @paid_out_filter == "true") if @paid_out_filter.present?
       bets = bets.where("predicted_hours >= ?", @min_hours) if @min_hours.present?
       bets = bets.where("predicted_hours <= ?", @max_hours) if @max_hours.present?
-      
+
       @bets = bets.map do |bet|
         current_global_hours = calculate_week_global_hours(bet.week)
-        
+
         {
           bet: bet,
           current_hours: current_global_hours,
           goal_reached: current_global_hours >= bet.predicted_hours
         }
       end
-      
-      @bets = @bets.select { |b| b[:goal_reached] == (@goal_reached_filter == 'true') } if @goal_reached_filter.present?
+
+      @bets = @bets.select { |b| b[:goal_reached] == (@goal_reached_filter == "true") } if @goal_reached_filter.present?
     end
   end
 
   def refund_bet
     bet_type = params[:type]
-    bet = bet_type == 'personal' ? PersonalBet.find(params[:id]) : GlobalBet.find(params[:id])
+    bet = bet_type == "personal" ? PersonalBet.find(params[:id]) : GlobalBet.find(params[:id])
     user = bet.user
-    
+
     ActiveRecord::Base.transaction do
       user.update!(coins: user.coins + bet.coin_amount.to_i)
       user.add_audit_log(
@@ -2218,15 +2218,15 @@ class AdminController < ApplicationController
       )
       bet.destroy!
     end
-    
+
     redirect_to admin_bets_path(bet_type: bet_type), notice: "Bet refunded successfully"
   end
 
   def payout_bet
     bet_type = params[:type]
-    bet = bet_type == 'personal' ? PersonalBet.find(params[:id]) : GlobalBet.find(params[:id])
+    bet = bet_type == "personal" ? PersonalBet.find(params[:id]) : GlobalBet.find(params[:id])
     user = bet.user
-    
+
     if bet.paid_out?
       respond_to do |format|
         format.html { redirect_to admin_bets_path(bet_type: bet_type), alert: "Bet already paid out" }
@@ -2234,7 +2234,7 @@ class AdminController < ApplicationController
       end
       return
     end
-    
+
     ActiveRecord::Base.transaction do
       user.update!(coins: user.coins + bet.estimated_payout.to_i)
       user.add_audit_log(
@@ -2244,7 +2244,7 @@ class AdminController < ApplicationController
       )
       bet.update!(paid_out: true)
     end
-    
+
     respond_to do |format|
       format.html { redirect_to admin_bets_path(bet_type: bet_type), notice: "Bet paid out successfully" }
       format.turbo_stream { render turbo_stream: turbo_stream.remove("bet_#{bet.id}") }
@@ -2253,16 +2253,16 @@ class AdminController < ApplicationController
 
   def delete_bet
     bet_type = params[:type]
-    bet = bet_type == 'personal' ? PersonalBet.find(params[:id]) : GlobalBet.find(params[:id])
+    bet = bet_type == "personal" ? PersonalBet.find(params[:id]) : GlobalBet.find(params[:id])
     user = bet.user
-    
+
     bet.destroy!
     user.add_audit_log(
       action: "bet_deleted",
       actor: current_user,
       details: { bet_type: bet_type, bet_id: bet.id, week: bet.week }
     )
-    
+
     redirect_to admin_bets_path(bet_type: bet_type), notice: "Bet deleted successfully"
   end
 
@@ -2341,9 +2341,9 @@ class AdminController < ApplicationController
       completed_users = 0
       week_projects.each do |project|
         next unless project.user
-        
+
         # Only count submitted, non-hidden projects
-        next unless project.status.in?(["submitted", "pending_voting", "waiting_for_review", "finished"])
+        next unless project.status.in?([ "submitted", "pending_voting", "waiting_for_review", "finished" ])
         next if project.hidden?
 
         # Use cached hackatime data instead of making individual API calls
@@ -2362,7 +2362,7 @@ class AdminController < ApplicationController
 
         # Use effective hour goal from UserWeek (accounts for both mercenaries and arbitrary offsets)
         required_seconds = view_context.effective_hour_goal_seconds(project.user, week_num)
-        
+
         if total_seconds >= required_seconds
           completed_users += 1
         end
@@ -2444,11 +2444,11 @@ class AdminController < ApplicationController
         # Add to submitted hours if project is submitted, pending_voting, waiting_for_review, or finished
         if project.status.in?([ "submitted", "pending_voting", "waiting_for_review", "finished" ])
           submitted_seconds += project_seconds
-          
+
           # Only add coin value for submitted projects (divided by 10 to keep bars reasonable)
           total_coins += (project.coin_value || 0) / 10.0
         end
-        
+
         # Add to Airtable synced hours if project has been submitted to Airtable
         if project.in_airtable?
           airtable_synced_seconds += project_seconds
@@ -2479,7 +2479,7 @@ class AdminController < ApplicationController
 
     (start_date..end_date).each do |date|
       day_record = hackatime_days[date]
-      
+
       @daily_hours_data << {
         date: date.strftime("%Y-%m-%d"),
         display_date: date.strftime("%m/%d"),
@@ -2495,7 +2495,7 @@ class AdminController < ApplicationController
 
   def calculate_device_stats
     # Get all working/approved users with a main device set
-    users_with_devices = User.where(status: ["working", "approved"]).where.not(main_device: nil)
+    users_with_devices = User.where(status: [ "working", "approved" ]).where.not(main_device: nil)
     # Get fulfilled users separately for breakdown
     fulfilled_users = User.where(status: "fulfilled").where.not(main_device: nil)
 
@@ -2536,11 +2536,11 @@ class AdminController < ApplicationController
     framework_16_mainboards_fulfilled = ShopPurchase.where(user_id: fw13_fulfilled_user_ids, item_name: "framework_16_mb_13").count
 
     # Framework RAM distribution (unfulfilled, US only)
-    fw_users_unfulfilled_us = User.where(status: ["working", "approved"])
+    fw_users_unfulfilled_us = User.where(status: [ "working", "approved" ])
       .where.not(main_device: nil)
       .joins(:address)
       .where(addresses: { country: "US" })
-    
+
     fw12_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_12").pluck(:id)
     fw13_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_13").pluck(:id)
     fw12_upgraded_to_13_user_ids_us = fw_users_unfulfilled_us.where(main_device: "framework_12")
@@ -2633,7 +2633,7 @@ class AdminController < ApplicationController
 
   def destroy_project
     @project = Project.find(params[:id])
-    
+
     if @project.destroy
       redirect_to admin_projects_path, notice: "Project '#{@project.name}' was successfully deleted."
     else
@@ -2650,10 +2650,10 @@ class AdminController < ApplicationController
     end
 
     @project = Project.find(params[:id])
-    
+
     # Skip screenshot validation when hiding project
     @project.skip_screenshot_validation!
-    
+
     if @project.update(hidden: true)
       respond_to do |format|
         format.html { redirect_back fallback_location: admin_projects_path, notice: "Project '#{@project.name}' has been hidden." }
@@ -2679,10 +2679,10 @@ class AdminController < ApplicationController
     end
 
     @project = Project.find(params[:id])
-    
+
     # Skip screenshot validation when unhiding project
     @project.skip_screenshot_validation!
-    
+
     if @project.update(hidden: false)
       respond_to do |format|
         format.html { redirect_back fallback_location: admin_projects_path, notice: "Project '#{@project.name}' has been unhidden." }
@@ -2728,19 +2728,19 @@ class AdminController < ApplicationController
 
   def toggle_gem
     return unless find_user_safely
-    
+
     gem_type = params[:gem_type]
     enabled = params[:enabled] == true || params[:enabled] == "true"
-    
+
     valid_gems = %w[ruby emerald amethyst]
     unless valid_gems.include?(gem_type)
       render json: { success: false, error: "Invalid gem type" }
       return
     end
-    
+
     attribute = "#{gem_type}_unlocked"
     @user.update!(attribute => enabled)
-    
+
     action = enabled ? "unlocked" : "locked"
     @user.add_audit_log(
       action: "Gem #{action} by admin",
@@ -2750,63 +2750,63 @@ class AdminController < ApplicationController
         "new_status" => enabled
       }
     )
-    
-    render json: { 
-      success: true, 
+
+    render json: {
+      success: true,
       message: "Successfully #{action} #{gem_type} for #{@user.name}"
     }
   rescue => e
     Rails.logger.error "Error toggling gem: #{e.message}"
     render json: { success: false, error: "Failed to toggle gem" }
   end
-   
+
   private
 
 def calculate_week_global_hours(week_number)
   # Match Catacombs/analytics calculation exactly
   all_projects = Project.unscoped
     .where("json_array_length(hackatime_projects) > 0")
-  
+
   week_projects = all_projects.select do |project|
     project_week = ApplicationController.helpers.week_number_for_date(project.created_at.to_date)
     project_week == week_number &&
-      project.status.in?(["submitted", "pending_voting", "waiting_for_review", "finished"])
+      project.status.in?([ "submitted", "pending_voting", "waiting_for_review", "finished" ])
   end
-  
+
   total_seconds = 0
   week_projects.each do |project|
     next unless project.user
-    
+
     range = project.effective_time_range
     next unless range && range[0] && range[1]
-    
+
     projs = ApplicationController.helpers.hackatime_projects_for_user(project.user, *range)
-    
+
     project.hackatime_projects.each do |project_name|
       match = projs.find { |p| p["name"].to_s == project_name.to_s }
       total_seconds += match&.dig("total_seconds") || 0
     end
   end
-  
+
   (total_seconds / 3600.0).round(1)
 end
 
 def require_admin_access
     # Allow reviewers to access certain actions
     reviewer_allowed_actions = %w[
-      update_reviewer_feedback 
-      save_reviewer_multiplier 
+      update_reviewer_feedback
+      save_reviewer_multiplier
       update_project_status_admin
       submit_to_airtable
       update_arbitrary_offset
       github_commits
     ]
-    
+
     if reviewer_allowed_actions.include?(action_name) && current_user&.can_review?
       # Reviewers can access these specific actions
       return
     end
-    
+
     unless can_access_admin?
       redirect_to keep_path, alert: "Access denied. Admin privileges required."
     end
@@ -2995,7 +2995,7 @@ def require_admin_access
       { success: false, error: e.message }
     end
   end
-  
+
   private
 
   def filter_users_by_age(users, min_age, max_age)
@@ -3028,25 +3028,25 @@ def require_admin_access
   def add_cosmetic
     return unless find_user_safely
     cosmetic_id = params[:cosmetic_id]
-    
+
     cosmetic = Cosmetic.find_by(id: cosmetic_id)
     if cosmetic.nil?
       render json: { success: false, error: "Cosmetic not found" }
       return
     end
-    
+
     # Ensure user has a meeple
     meeple = @user.meeple || @user.create_meeple(color: "blue", cosmetics: [])
-    
+
     # Check if cosmetic is already unlocked
     if meeple.unlocked_cosmetics.exists?(cosmetic: cosmetic)
       render json: { success: false, error: "User already has this cosmetic unlocked" }
       return
     end
-    
+
     # Unlock the cosmetic
     meeple.unlock_cosmetic(cosmetic)
-    
+
     # Log the action
     @user.add_audit_log(
       action: "Cosmetic unlocked by admin",
@@ -3057,10 +3057,10 @@ def require_admin_access
         "cosmetic_type" => cosmetic.type
       }
     )
-    
-    render json: { 
-      success: true, 
-      message: "Successfully unlocked #{cosmetic.name} for #{@user.name}" 
+
+    render json: {
+      success: true,
+      message: "Successfully unlocked #{cosmetic.name} for #{@user.name}"
     }
   rescue => e
     Rails.logger.error "Error adding cosmetic: #{e.message}"
@@ -3070,29 +3070,29 @@ def require_admin_access
   def remove_cosmetic
     return unless find_user_safely
     cosmetic_id = params[:cosmetic_id]
-    
+
     cosmetic = Cosmetic.find_by(id: cosmetic_id)
     if cosmetic.nil?
       render json: { success: false, error: "Cosmetic not found" }
       return
     end
-    
+
     # Check if user has a meeple
     if @user.meeple.nil?
       render json: { success: false, error: "User has no meeple" }
       return
     end
-    
+
     # Find and remove the meeple cosmetic
     meeple_cosmetic = @user.meeple.meeple_cosmetics.find_by(cosmetic: cosmetic)
     if meeple_cosmetic.nil?
       render json: { success: false, error: "User doesn't have this cosmetic" }
       return
     end
-    
+
     # Remove the cosmetic
     meeple_cosmetic.destroy!
-    
+
     # Log the action
     @user.add_audit_log(
       action: "Cosmetic removed by admin",
@@ -3103,9 +3103,9 @@ def require_admin_access
         "cosmetic_type" => cosmetic.type
       }
     )
-    
-    render json: { 
-      success: true, 
+
+    render json: {
+      success: true,
       message: "Successfully removed #{cosmetic.name} from #{@user.name}",
       cosmetic_name: cosmetic.name,
       cosmetic_type: cosmetic.type.capitalize
@@ -3114,17 +3114,17 @@ def require_admin_access
     Rails.logger.error "Error removing cosmetic: #{e.message}"
     render json: { success: false, error: "Failed to remove cosmetic" }
   end
-  
+
   def calculate_coins_with_admin_logic(user, project, hours, average_score, week)
     return 0 unless hours && hours > 0
-    
+
     # Determine if project followed theme by checking audit logs
     theme_status = "unknown"
     if project
       latest_status_update = user.audit_logs
         .select { |log| log["action"] == "Project status updated" && log["details"]["project_id"] == project.id }
         .max_by { |log| Time.parse(log["timestamp"]) rescue Time.at(0) }
-      
+
       if latest_status_update
         new_status = latest_status_update.dig("details", "new_status")
         if new_status == "pending_voting"
@@ -3134,7 +3134,7 @@ def require_admin_access
         end
       end
     end
-    
+
     # Calculate default vote multiplier (same as admin dashboard)
     if average_score && average_score > 0
       vote_multiplier = average_score
@@ -3143,115 +3143,114 @@ def require_admin_access
     elsif theme_status == "yes"
       vote_multiplier = 3.0
     else
-      vote_multiplier = [average_score || 0, 1].max
+      vote_multiplier = [ average_score || 0, 1 ].max
     end
-    
+
     # Check if user is under goal (for weeks 5+, working users, but not week 15)
     # Allow up to 10 minutes (0.167 hours) under goal
     user_is_out = user.status == "out"
     under_goal = false
     hour_goal = view_context.effective_hour_goal(user, week)
-    
+
     if week >= 5 && week != 15 && user.status == "working"
       under_goal = hours < (hour_goal - 0.167)
     end
-    
+
     # Calculate coins using "out" formula if user is out OR under goal
     if user_is_out || under_goal
       reviewer_bonus = project&.reviewer_multiplier || 2.0
       voting_bonus = vote_multiplier
-      return (hours * 2 * reviewer_bonus * voting_bonus).round
+      (hours * 2 * reviewer_bonus * voting_bonus).round
     else
       # Use the complex formula for working users who meet their goal
-      return calculate_project_coins(user, project, hours, vote_multiplier, week)
+      calculate_project_coins(user, project, hours, vote_multiplier, week)
     end
   end
-  
+
   def calculate_project_coins(user, project, hours, voting_bonus, week)
     return 0 unless hours && hours > 0
-    
+
     # Get reviewer multiplier (defaults to 2.0)
     reviewer_bonus = project&.reviewer_multiplier || 2.0
-    
+
     # Ensure voting bonus is at least 1
-    voting_bonus = [voting_bonus || 1, 1].max
-    
+    voting_bonus = [ voting_bonus || 1, 1 ].max
+
     # Weeks 1-4 and week 15 use simple formula
     if week <= 4 || week == 15
       return (hours * 2 * reviewer_bonus * voting_bonus).round
     end
-    
+
     # Weeks 5+ depend on user status
     if user.status == "out"
       # Out users use simple formula
-      return (hours * 2 * reviewer_bonus * voting_bonus).round
+      (hours * 2 * reviewer_bonus * voting_bonus).round
     else
       # Working users use complex formula
       # Get the week's hour goal
       hour_goal = view_context.effective_hour_goal(user, week)
-      
+
       # Calculate base: 5 * reviewer_bonus * voting_bonus
       base = 5 * reviewer_bonus * voting_bonus
-      
+
       # Calculate bonus for hours past goal (2x multiplier on bonus hours)
-      hours_past_goal = [hours - hour_goal, 0].max
+      hours_past_goal = [ hours - hour_goal, 0 ].max
       bonus = hours_past_goal * 2 * reviewer_bonus * voting_bonus
-      
-      return (base + bonus).round
+
+      (base + bonus).round
     end
   end
 
   def postcard_dashboard
     current_week = view_context.current_week_number rescue 1
     @selected_weeks = params[:weeks].is_a?(Array) ? params[:weeks].reject(&:blank?).map(&:to_i) : []
-    @selected_weeks = [current_week - 1].select { |w| w > 0 } if @selected_weeks.empty?
-    @selected_weeks ||= [1]
-    
+    @selected_weeks = [ current_week - 1 ].select { |w| w > 0 } if @selected_weeks.empty?
+    @selected_weeks ||= [ 1 ]
+
     @user_name_filter = params[:user_name]
     @status_filter = params[:status].is_a?(Array) ? params[:status].reject(&:blank?) : []
     @fraud_status_filter = params[:fraud_status].is_a?(Array) ? params[:fraud_status].reject(&:blank?) : []
-    
+
     @status_filter = %w[pending_voting waiting_for_review finished] if @status_filter.empty?
     @fraud_status_filter = %w[unchecked good] if @fraud_status_filter.empty?
-    
+
     users_with_projects = {}
-    
+
     @selected_weeks.each do |week|
       week_range = view_context.week_date_range(week)
       next unless week_range
-      
+
       week_start_date = Date.parse(week_range[0])
       week_end_date = Date.parse(week_range[1])
-      
+
       projects = Project.visible.includes(:user, screenshots_attachments: :blob)
                        .where(created_at: week_start_date.beginning_of_day..week_end_date.end_of_day)
-      
+
       if @status_filter.present?
         projects = projects.where(status: @status_filter)
       end
-      
+
       if @fraud_status_filter.present?
         projects = projects.where(fraud_status: @fraud_status_filter)
       end
-      
+
       projects.each do |project|
         user = project.user
         next if user.status != "working"
-        
+
         if @user_name_filter.present?
           escaped_user = ActiveRecord::Base.connection.quote_string(@user_name_filter)
           next unless user.name.downcase.include?(@user_name_filter.downcase) ||
                       user.display_name&.downcase&.include?(@user_name_filter.downcase) ||
                       user.slack_id&.downcase&.include?(@user_name_filter.downcase)
         end
-        
+
         users_with_projects[user.id] ||= { user: user, projects: [] }
         users_with_projects[user.id][:projects] << { project: project, week: week }
       end
     end
-    
+
     @users = users_with_projects.values.map { |data| data[:user] } || []
     @users_data = users_with_projects
   end
-
 end

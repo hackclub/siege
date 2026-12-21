@@ -8,7 +8,7 @@ class WrappedController < ApplicationController
     @stats = calculate_wrapped_stats || default_stats
     @presenter_cosmetics = presenter_cosmetics_config
     @meeple_colors = %w[blue cyan green orange pink purple red yellow]
-    @meeple_assets = @meeple_colors.to_h { |color| [color, helpers.asset_path("meeple/meeple-#{color}.png")] }
+    @meeple_assets = @meeple_colors.to_h { |color| [ color, helpers.asset_path("meeple/meeple-#{color}.png") ] }
     @has_amethyst = current_user.amethyst_unlocked?
   end
 
@@ -131,7 +131,7 @@ class WrappedController < ApplicationController
     user_hours_totals = Rails.cache.fetch("wrapped_user_hours_with_submissions", expires_in: 1.hour) do
       compute_all_user_hours
     end
-    
+
     users_above = user_hours_totals.values.count { |hours| hours > my_hours }
     users_above + 1
   end
@@ -139,7 +139,7 @@ class WrappedController < ApplicationController
   def compute_all_user_hours
     users_with_submissions = User.where(id: Project.where(status: SUBMITTED_STATUSES).select(:user_id))
                                   .includes(:projects)
-    
+
     users_with_submissions.to_h do |user|
       hours = user.projects.sum do |project|
         next 0 unless project.hackatime_projects&.any?
@@ -152,7 +152,7 @@ class WrappedController < ApplicationController
           (match&.dig("total_seconds") || 0) / 3600.0
         end
       end
-      [user.id, hours.round(1)]
+      [ user.id, hours.round(1) ]
     end
   end
 
@@ -170,7 +170,7 @@ class WrappedController < ApplicationController
       vote_multiplier = vote_averages[project.id]&.to_f || 1.0
       reviewer_multiplier = project.reviewer_multiplier || 2.0
       total_multiplier = vote_multiplier * reviewer_multiplier
-      
+
       week_number = helpers.week_number_for_date(project.created_at)
       total_multiplier *= 0.5 if week_number.between?(1, 4)
 
@@ -242,7 +242,7 @@ class WrappedController < ApplicationController
     personal_bets_spent = current_user.personal_bets.sum(:coin_amount).to_i
     global_bets_spent = current_user.global_bets.sum(:coin_amount).to_i
     raffle_spent = raffle_tickets_spent(current_user)
-    
+
     current_balance + shop_spent + personal_bets_spent + global_bets_spent + raffle_spent
   end
 
@@ -258,17 +258,17 @@ class WrappedController < ApplicationController
     user_coin_totals = Rails.cache.fetch("wrapped_user_coin_totals_with_submissions", expires_in: 30.minutes) do
       users_with_submissions = User.where(id: Project.where(status: SUBMITTED_STATUSES).select(:user_id))
                                     .includes(:shop_purchases, :personal_bets, :global_bets)
-      
+
       users_with_submissions.to_h do |user|
         total = user.coins.to_i +
                 user.shop_purchases.sum(:coins_spent) +
                 user.personal_bets.sum(:coin_amount).to_i +
                 user.global_bets.sum(:coin_amount).to_i +
                 raffle_tickets_spent(user)
-        [user.id, total]
+        [ user.id, total ]
       end
     end
-    
+
     users_above = user_coin_totals.values.count { |coins| coins > my_coins }
     users_above + 1
   end
@@ -284,7 +284,7 @@ class WrappedController < ApplicationController
   end
 
   def longest_coding_streak
-    user_days = HackatimeDay.where("user_ids::jsonb @> ?", [current_user.id].to_json)
+    user_days = HackatimeDay.where("user_ids::jsonb @> ?", [ current_user.id ].to_json)
                             .order(:date)
                             .distinct
                             .pluck(:date)
@@ -298,18 +298,18 @@ class WrappedController < ApplicationController
       if (curr_date - prev_date).to_i == 1
         current_streak += 1
       else
-        max_streak = [max_streak, current_streak].max
+        max_streak = [ max_streak, current_streak ].max
         current_streak = 1
       end
     end
 
-    max_streak = [max_streak, current_streak].max
+    max_streak = [ max_streak, current_streak ].max
 
     { days: max_streak }
   end
 
   def favorite_coding_day
-    user_days = HackatimeDay.where("user_ids::jsonb @> ?", [current_user.id].to_json)
+    user_days = HackatimeDay.where("user_ids::jsonb @> ?", [ current_user.id ].to_json)
                             .pluck(:date)
 
     return nil if user_days.empty?
@@ -366,12 +366,12 @@ class WrappedController < ApplicationController
       when :multiplier
         finished_projects = Project.where(status: "finished").pluck(:id, :reviewer_multiplier)
         project_ids = finished_projects.map(&:first)
-        
+
         vote_averages = Vote.joins(:ballot)
                             .where(project_id: project_ids, voted: true)
                             .group(:project_id)
                             .average(:star_count)
-        
+
         finished_projects.map do |id, reviewer_mult|
           vote_mult = vote_averages[id]&.to_f || 1.0
           vote_mult * (reviewer_mult || 2.0)
@@ -400,7 +400,7 @@ class WrappedController < ApplicationController
                         .where("hackatime_projects IS NOT NULL")
                         .where("hackatime_projects::text != '[]'")
                         .includes(:user)
-      
+
       projects.filter_map do |project|
         next nil unless project.hackatime_projects&.any?
         range = project.effective_time_range
@@ -411,7 +411,7 @@ class WrappedController < ApplicationController
           match = projs.find { |p| p["name"].to_s == project_name.to_s }
           match&.dig("total_seconds") || 0
         end
-        
+
         hours = total_seconds / 3600.0
         hours > 0 ? hours.round(1) : nil
       end.compact
@@ -432,23 +432,23 @@ class WrappedController < ApplicationController
       },
       star_judge: {
         color: "yellow",
-        cosmetics: wrapped_cosmetics(["star-crown.png", "gavel.png"])
+        cosmetics: wrapped_cosmetics([ "star-crown.png", "gavel.png" ])
       },
       builder: {
         color: "orange",
-        cosmetics: wrapped_cosmetics(["cowboy-hat.png", "hammer.png"])
+        cosmetics: wrapped_cosmetics([ "cowboy-hat.png", "hammer.png" ])
       },
       treasurer: {
         color: "green",
-        cosmetics: wrapped_cosmetics(["noble-crown.png", "money-bag.png"])
+        cosmetics: wrapped_cosmetics([ "noble-crown.png", "money-bag.png" ])
       },
       scribe: {
         color: "cyan",
-        cosmetics: wrapped_cosmetics(["sailor-hat.png", "satchel.png"])
+        cosmetics: wrapped_cosmetics([ "sailor-hat.png", "satchel.png" ])
       },
       calendar_keeper: {
         color: "purple",
-        cosmetics: wrapped_cosmetics(["wings.png", "sword.png"])
+        cosmetics: wrapped_cosmetics([ "wings.png", "sword.png" ])
       }
     }
   end
@@ -461,5 +461,4 @@ class WrappedController < ApplicationController
       }
     end
   end
-
 end

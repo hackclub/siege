@@ -10,7 +10,7 @@ class CreateUserWeeks < ActiveRecord::Migration[8.0]
       t.timestamps
     end
 
-    add_index :user_weeks, [:user_id, :week], unique: true, if_not_exists: true
+    add_index :user_weeks, [ :user_id, :week ], unique: true, if_not_exists: true
     add_index :user_weeks, :week, if_not_exists: true
     add_index :user_weeks, :project_id, if_not_exists: true
   end

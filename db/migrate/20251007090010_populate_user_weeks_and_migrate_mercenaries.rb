@@ -8,7 +8,7 @@ class PopulateUserWeeksAndMigrateMercenaries < ActiveRecord::Migration[8.0]
         # Find project for this week if it exists
         week_range = ApplicationController.helpers.week_date_range(week)
         project = nil
-        
+
         if week_range
           week_start_date = Date.parse(week_range[0])
           week_end_date = Date.parse(week_range[1])
@@ -16,7 +16,7 @@ class PopulateUserWeeksAndMigrateMercenaries < ActiveRecord::Migration[8.0]
             created_at: week_start_date.beginning_of_day..week_end_date.end_of_day
           ).first
         end
-        
+
         # Count mercenaries for this week
         mercenary_count = 0
         if week_range
@@ -27,7 +27,7 @@ class PopulateUserWeeksAndMigrateMercenaries < ActiveRecord::Migration[8.0]
             .where(purchased_at: week_start..week_end)
             .count
         end
-        
+
         # Create UserWeek record
         UserWeek.create!(
           user: user,
@@ -38,11 +38,11 @@ class PopulateUserWeeksAndMigrateMercenaries < ActiveRecord::Migration[8.0]
         )
       end
     end
-    
+
     # Add user_week_id to shop_purchases table
     add_reference :shop_purchases, :user_week, null: true, index: { algorithm: :concurrently }
     add_foreign_key :shop_purchases, :user_weeks, validate: false
-    
+
     # Associate existing mercenary purchases with UserWeeks
     ShopPurchase.where(item_name: "Mercenary").find_each do |purchase|
       # Find the UserWeek for this purchase's week
@@ -59,7 +59,7 @@ class PopulateUserWeeksAndMigrateMercenaries < ActiveRecord::Migration[8.0]
   def down
     # Remove user_week_id from shop_purchases
     remove_reference :shop_purchases, :user_week, foreign_key: true
-    
+
     # Drop all UserWeek records
     UserWeek.delete_all
   end

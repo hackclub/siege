@@ -3,17 +3,17 @@ class TranscodeVideoJob < ApplicationJob
 
   def perform(watch_party_id)
     watch_party = WatchParty.find(watch_party_id)
-    
+
     return unless watch_party.video.attached?
-    
+
     content_type = watch_party.video.content_type
-    
+
     if needs_transcoding?(content_type)
       Rails.logger.info "Starting transcoding for WatchParty ##{watch_party.id}"
-      
+
       watch_party.video.open do |file|
         output_path = Rails.root.join("tmp", "transcoded_#{watch_party.id}.webm")
-        
+
         begin
           system(
             "ffmpeg",
@@ -26,16 +26,16 @@ class TranscodeVideoJob < ApplicationJob
             "-y",
             output_path.to_s
           )
-          
+
           if $?.success? && File.exist?(output_path)
             watch_party.video.purge
-            
+
             watch_party.video.attach(
               io: File.open(output_path),
               filename: "#{watch_party.title.parameterize}.webm",
               content_type: "video/webm"
             )
-            
+
             watch_party.update!(processing_status: "ready")
             Rails.logger.info "Transcoding completed for WatchParty ##{watch_party.id}"
           else
@@ -56,6 +56,6 @@ class TranscodeVideoJob < ApplicationJob
   private
 
   def needs_transcoding?(content_type)
-    !["video/mp4", "video/webm"].include?(content_type)
+    ![ "video/mp4", "video/webm" ].include?(content_type)
   end
 end

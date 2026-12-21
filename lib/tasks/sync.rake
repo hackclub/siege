@@ -5,5 +5,3 @@ namespace :sync do
     SyncUsersToAirtableJob.perform_later
   end
 end
-
-

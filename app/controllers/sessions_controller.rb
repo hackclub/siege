@@ -8,7 +8,7 @@ class SessionsController < ApplicationController
       redirect_to castle_path
       return
     end
-    
+
     # Store referral ID in cookie if present in params
     if params[:ref].present?
       cookies[:referrer_id] = {

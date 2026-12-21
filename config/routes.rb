@@ -11,21 +11,21 @@ Rails.application.routes.draw do
   delete "/armory/:id", to: "projects#destroy"
   post "/armory/:id/submit", to: "projects#submit", as: :submit_project
   patch "/armory/:id/update_status", to: "projects#update_status", as: :update_status_project
-  
+
   # Redirects from old /projects URLs to /armory equivalents
   get "/projects", to: redirect("/armory")
   get "/projects/new", to: redirect("/armory/new")
   get "/projects/explore", to: redirect("/armory/explore")
   get "/projects/:id", to: redirect { |params, _| "/armory/#{params[:id]}" }
   get "/projects/:id/edit", to: redirect { |params, _| "/armory/#{params[:id]}/edit" }
-  
+
   root "sessions#new"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
-  
+
   # Health check endpoints
   get "health" => "health_check/health_check#index", as: :health_check
   get "health/full" => "health_check/health_check#index", as: :health_check_full
@@ -83,7 +83,7 @@ Rails.application.routes.draw do
   get "/admin/analytics", to: "admin#analytics", as: :admin_analytics
   get "/admin/postcards", to: "admin#postcard_dashboard", as: :admin_postcards
   get "/admin/fulfillment", to: "fulfillment#index", as: :admin_fulfillment
-  
+
   # Mystereeple management routes
   get "/admin/mystereeple", to: "admin/mystereeple#index", as: :admin_mystereeple
   get "/admin/mystereeple/windows", to: "admin/mystereeple#windows", as: :admin_mystereeple_windows
@@ -100,11 +100,11 @@ Rails.application.routes.draw do
   post "/admin/mystereeple/bets/:id/refund", to: "admin#refund_bet", as: :admin_refund_bet
   post "/admin/mystereeple/bets/:id/payout", to: "admin#payout_bet", as: :admin_payout_bet
   delete "/admin/mystereeple/bets/:id", to: "admin#delete_bet", as: :admin_delete_bet
-  
+
   # YSWS Review routes (for reviewers)
   get "/ysws-review", to: "ysws_review#index", as: :ysws_review
   get "/ysws-review/:week/:user_id", to: "ysws_review#show", as: :ysws_review_user
-  
+
   # YSWS Final Review routes (for super admins)
   get "/admin/ysws-final-review", to: "ysws_final_review#index", as: :ysws_final_review
   get "/admin/ysws-final-review/record/:id", to: "ysws_final_review#fetch_record", as: :ysws_final_review_record
@@ -171,7 +171,7 @@ Rails.application.routes.draw do
   post "/fraud/projects/:id/fraud_status", to: "greg#update_fraud_status", as: :fraud_update_fraud_status
   patch "/fraud/projects/:id/hide", to: "greg#hide_project", as: :fraud_hide_project
   patch "/fraud/projects/:id/unhide", to: "greg#unhide_project", as: :fraud_unhide_project
-  
+
   # User Review Dashboard (for fraud review)
   get "/user-review", to: "user_review#index", as: :user_review
   get "/user-review/:id", to: "user_review#show", as: :user_review_show
@@ -181,10 +181,10 @@ Rails.application.routes.draw do
 
   # Admin cosmetics management
   namespace :admin do
-    resources :cosmetics, only: [:index, :show, :new, :create, :edit, :update, :destroy]
-    resources :physical_items, only: [:index, :show, :new, :create, :edit, :update, :destroy]
-    resources :mystereeple_shop_items, only: [:index, :show, :new, :create, :edit, :update, :destroy]
-    
+    resources :cosmetics, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
+    resources :physical_items, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
+    resources :mystereeple_shop_items, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
+
     get "/trick-or-treat-cosmetics", to: "trick_or_treat_cosmetics#index", as: :trick_or_treat_cosmetics
     post "/trick-or-treat-cosmetics/update-pool", to: "trick_or_treat_cosmetics#update_pool", as: :trick_or_treat_cosmetics_update_pool
   end
@@ -198,7 +198,7 @@ Rails.application.routes.draw do
       false
     end
   }
-  
+
   # Mount monitoring dashboards (super admins only)
   mount Flipper::UI.app(Flipper) => "/admin/flipper/ui", constraints: super_admin_constraint
   mount MissionControl::Jobs::Engine, at: "/admin/jobs", constraints: super_admin_constraint

@@ -1,10 +1,10 @@
 class YswsReviewController < ApplicationController
   before_action :require_reviewer
-  
+
   def index
     # Reuse the exact same logic as admin#weekly_overview
     # This is essentially a delegated call to the admin weekly overview functionality
-    
+
     # Find all weeks that have projects
     project_weeks = Project.pluck(:created_at).map do |created_at|
       view_context.week_number_for_date(created_at)
@@ -49,9 +49,9 @@ class YswsReviewController < ApplicationController
       if @user_status_filter.nil? || !%w[new working out banned approved fulfilled all].include?(@user_status_filter)
         @user_status_filter = "all"
       end
-      
+
       @users = @users.where(status: @user_status_filter) if @user_status_filter != "all"
-      
+
       week_projects = if @show_hidden
         Project.where(user_id: @users.pluck(:id), created_at: week_start_date.beginning_of_day..week_end_date.end_of_day).includes(:user, :reviewer_video_attachment)
       else
@@ -69,7 +69,7 @@ class YswsReviewController < ApplicationController
       vote_averages = {}
       current_week = view_context.current_week_number
       week_is_past = @selected_week < current_week
-      
+
       if week_is_past
         project_ids = week_projects.pluck(:id)
         if project_ids.any?
@@ -87,7 +87,7 @@ class YswsReviewController < ApplicationController
         project = projects_by_user[user.id]&.first
         time_seconds = project ? view_context.user_hackatime_time_for_projects(user, [ project ], week_range) : 0
         average_score = project ? vote_averages[project.id] : nil
-        
+
         user_week = user_weeks_by_user[user.id]
         mercenary_count = user_week&.mercenary_offset || 0
         arbitrary_offset = user_week&.arbitrary_offset || 0
@@ -118,9 +118,9 @@ class YswsReviewController < ApplicationController
         case status_filter
         when "no_project" then data[:project].nil?
         when "building", "submitted", "pending_voting", "waiting_for_review", "finished" then data[:project]&.status == status_filter
-        when "pending_voting_and_waiting" then data[:project]&.status.in?(["pending_voting", "waiting_for_review"])
+        when "pending_voting_and_waiting" then data[:project]&.status.in?([ "pending_voting", "waiting_for_review" ])
         when "all" then true
-        else data[:project]&.status.in?(["pending_voting", "waiting_for_review"])
+        else data[:project]&.status.in?([ "pending_voting", "waiting_for_review" ])
         end
       end
 
@@ -130,7 +130,7 @@ class YswsReviewController < ApplicationController
       @user_data = @user_data.select do |user_id, data|
         case fraud_status_filter
         when "unchecked", "sus", "fraud", "good" then data[:project]&.fraud_status == fraud_status_filter
-        when "good_and_unchecked" then data[:project]&.fraud_status.in?(["good", "unchecked"])
+        when "good_and_unchecked" then data[:project]&.fraud_status.in?([ "good", "unchecked" ])
         when "all" then true
         else true
         end
@@ -164,22 +164,22 @@ class YswsReviewController < ApplicationController
       @current_page = 1
       @total_pages = 0
     end
-    
+
     # Calculate Airtable submission leaderboard for the selected week
     if week_range
       week_start_date = Date.parse(week_range[0])
       week_end_date = Date.parse(week_range[1])
-      
+
       # Get all projects submitted to Airtable this week by checking logs
       week_projects_with_logs = Project.where(
         created_at: week_start_date.beginning_of_day..week_end_date.end_of_day,
         in_airtable: true
       ).where("json_array_length(logs) > 0")
-      
+
       # Count Airtable submissions by reviewer
       airtable_submissions = Hash.new(0)
       reviewer_names = {}
-      
+
       week_projects_with_logs.each do |project|
         project.logs.each do |log|
           if log["message"]&.include?("Submitted to Airtable")
@@ -192,11 +192,11 @@ class YswsReviewController < ApplicationController
           end
         end
       end
-      
+
       # Sort by submission count (descending) and prepare leaderboard data
       # Preload all users to avoid N+1 queries
       reviewer_users = User.where(id: airtable_submissions.keys).index_by(&:id)
-      
+
       @airtable_leaderboard = airtable_submissions.sort_by { |_, count| -count }.map do |reviewer_id, count|
         {
           reviewer_id: reviewer_id,
@@ -208,11 +208,11 @@ class YswsReviewController < ApplicationController
     else
       @airtable_leaderboard = []
     end
-    
+
     @is_ysws_review = true
-    render 'admin/weekly_overview'
+    render "admin/weekly_overview"
   end
-  
+
   def show
     # Reuse admin#weekly_overview_user logic
     @selected_week = params[:week].to_i
@@ -227,43 +227,43 @@ class YswsReviewController < ApplicationController
       @time_seconds = @project ? view_context.user_hackatime_time_for_projects(@user, [ @project ], @project.effective_time_range) : 0
       @time_readable = view_context.format_time_from_seconds(@time_seconds)
       @votes = @project ? Vote.joins(:ballot).includes(ballot: :user).where(project: @project).order("ballots.created_at DESC") : []
-      
+
       cast_votes = @project ? @votes.where(voted: true) : []
       @average_score = cast_votes.any? ? cast_votes.average(:star_count).to_f.round(2) : 0
       @raw_hours = (@time_seconds / 3600.0).round(2)
-      
+
       # Calculate coin calculation using same logic as admin dashboard
       @suggested_coins = calculate_coins_with_admin_logic(@user, @project, @raw_hours, @average_score, @selected_week)
-      
+
       @address = @user.address
       @submitted_to_airtable = @project&.in_airtable? || false
       @week = @selected_week
     else
       redirect_to ysws_review_path, alert: "Invalid week selected."
     end
-    
+
     @is_ysws_review = true
-    render 'admin/weekly_overview_user'
+    render "admin/weekly_overview_user"
   end
-  
+
   private
-  
+
   def require_reviewer
     unless current_user&.can_review?
       redirect_to root_path, alert: "You don't have permission to access this page."
     end
   end
-  
+
   def calculate_coins_with_admin_logic(user, project, hours, average_score, week)
     return 0 unless hours && hours > 0
-    
+
     # Determine if project followed theme by checking audit logs
     theme_status = "unknown"
     if project
       latest_status_update = user.audit_logs
         .select { |log| log["action"] == "Project status updated" && log["details"]["project_id"] == project.id }
         .max_by { |log| Time.parse(log["timestamp"]) rescue Time.at(0) }
-      
+
       if latest_status_update
         new_status = latest_status_update.dig("details", "new_status")
         if new_status == "pending_voting"
@@ -273,7 +273,7 @@ class YswsReviewController < ApplicationController
         end
       end
     end
-    
+
     # Calculate default vote multiplier (same as admin dashboard)
     if average_score && average_score > 0
       vote_multiplier = average_score
@@ -282,61 +282,61 @@ class YswsReviewController < ApplicationController
     elsif theme_status == "yes"
       vote_multiplier = 3.0
     else
-      vote_multiplier = [average_score || 0, 1].max
+      vote_multiplier = [ average_score || 0, 1 ].max
     end
-    
+
     # Check if user is under goal (for weeks 5+, working users, but not week 15)
     # Allow up to 10 minutes (0.167 hours) under goal
     user_is_out = user.status == "out"
     under_goal = false
     hour_goal = ApplicationController.helpers.effective_hour_goal(user, week)
-    
+
     if week >= 5 && week != 15 && user.status == "working"
       under_goal = hours < (hour_goal - 0.167)
     end
-    
+
     # Calculate coins using "out" formula if user is out OR under goal
     if user_is_out || under_goal
       reviewer_bonus = project&.reviewer_multiplier || 2.0
       voting_bonus = vote_multiplier
-      return (hours * 2 * reviewer_bonus * voting_bonus).round
+      (hours * 2 * reviewer_bonus * voting_bonus).round
     else
       # Use the complex formula for working users who meet their goal
-      return calculate_project_coins(user, project, hours, vote_multiplier, week)
+      calculate_project_coins(user, project, hours, vote_multiplier, week)
     end
   end
-  
+
   def calculate_project_coins(user, project, hours, voting_bonus, week)
     return 0 unless hours && hours > 0
-    
+
     # Get reviewer multiplier (defaults to 2.0)
     reviewer_bonus = project&.reviewer_multiplier || 2.0
-    
+
     # Ensure voting bonus is at least 1
-    voting_bonus = [voting_bonus || 1, 1].max
-    
+    voting_bonus = [ voting_bonus || 1, 1 ].max
+
     # Weeks 1-4 and week 15 use simple formula
     if week <= 4 || week == 15
       return (hours * 2 * reviewer_bonus * voting_bonus).round
     end
-    
+
     # Weeks 5+ depend on user status
     if user.status == "out"
       # Out users use simple formula
-      return (hours * 2 * reviewer_bonus * voting_bonus).round
+      (hours * 2 * reviewer_bonus * voting_bonus).round
     else
       # Working users use complex formula
       # Get the week's hour goal
       hour_goal = ApplicationController.helpers.effective_hour_goal(user, week)
-      
+
       # Calculate base: 5 * reviewer_bonus * voting_bonus
       base = 5 * reviewer_bonus * voting_bonus
-      
+
       # Calculate bonus for hours past goal (2x multiplier on bonus hours)
-      hours_past_goal = [hours - hour_goal, 0].max
+      hours_past_goal = [ hours - hour_goal, 0 ].max
       bonus = hours_past_goal * 2 * reviewer_bonus * voting_bonus
-      
-      return (base + bonus).round
+
+      (base + bonus).round
     end
   end
 end

@@ -69,10 +69,10 @@ class Meeple < ApplicationRecord
     return unless unlocked_cosmetics.exists?(cosmetic: cosmetic)
 
     # Handle mutually exclusive cosmetics (back and cloak)
-    if cosmetic.type == 'back' || cosmetic.type == 'cloak'
+    if cosmetic.type == "back" || cosmetic.type == "cloak"
       # Unequip both back and cloak cosmetics
       meeple_cosmetics.joins(:cosmetic)
-                     .where(cosmetics: { type: ['back', 'cloak'] })
+                     .where(cosmetics: { type: [ "back", "cloak" ] })
                      .update_all(equipped: false)
     else
       # Unequip other cosmetics of the same type

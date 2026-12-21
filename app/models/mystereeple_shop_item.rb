@@ -22,6 +22,6 @@ class MystereepleShopItem < ApplicationRecord
   def image_must_be_attached
     return if image.attached?
 
-    errors.add(:image, 'must be attached')
+    errors.add(:image, "must be attached")
   end
 end

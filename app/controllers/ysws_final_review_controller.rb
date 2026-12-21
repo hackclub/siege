@@ -90,7 +90,7 @@ class YswsFinalReviewController < ApplicationController
     skip_count = ActiveModel::Type::Boolean.new.cast(params[:skip_count])
 
     fields_to_update = {}
-    
+
     fields_to_update["Playable URL"] = params[:playable_url] if params[:playable_url].present?
     fields_to_update["Code URL"] = params[:code_url] if params[:code_url].present?
     fields_to_update["Optional - Override Hours Spent"] = params[:override_hours].to_f if params[:override_hours].present? && params[:override_hours].to_s.strip != ""
@@ -101,15 +101,15 @@ class YswsFinalReviewController < ApplicationController
 
     if result[:success]
       response = { success: true, message: "Record updated successfully" }
-      
+
       unless skip_next
         next_record = fetch_next_unreviewed_record
         response[:next_record] = next_record
         response[:duplicates] = next_record ? find_duplicates(next_record) : []
       end
-      
+
       response[:total_unreviewed] = count_unreviewed_records unless skip_count
-      
+
       render json: response
     else
       render json: { success: false, error: result[:error] }
@@ -145,7 +145,7 @@ class YswsFinalReviewController < ApplicationController
     }
 
     # Run duplicate updates, next record fetch, and count all in parallel
-    dup_threads = duplicate_ids.map { |dup_id| Thread.new { [dup_id, update_airtable_record(dup_id, dup_fields)] } }
+    dup_threads = duplicate_ids.map { |dup_id| Thread.new { [ dup_id, update_airtable_record(dup_id, dup_fields) ] } }
     next_record_thread = Thread.new { fetch_next_unreviewed_record }
     count_thread = Thread.new { count_unreviewed_records }
 
@@ -165,59 +165,59 @@ class YswsFinalReviewController < ApplicationController
 
   def github_commits
     code_url = params[:code_url]
-    
+
     match = code_url&.match(%r{github\.com[/:]([\w-]+)/([\w.-]+?)(?:\.git)?(?:/|$)})
     unless match
-      render json: { error: 'Invalid GitHub URL' }, status: :bad_request
+      render json: { error: "Invalid GitHub URL" }, status: :bad_request
       return
     end
-    
+
     owner = match[1]
-    repo = match[2].gsub(/\.git$/, '')
-    
+    repo = match[2].gsub(/\.git$/, "")
+
     siege_start = Date.parse(Rails.application.credentials.event[:start_date].to_s)
     today = Date.current
-    
+
     cache_key = "ysws_github_commits_v3:#{owner}:#{repo}:#{siege_start}:#{today}"
-    
+
     cached_data = Rails.cache.read(cache_key)
     if cached_data
       render json: cached_data
       return
     end
-    
-    base_url = ENV['GH_PROXY_API_KEY'].present? ? 'https://gh-proxy.hackclub.com/gh' : 'https://api.github.com'
-    headers = ENV['GH_PROXY_API_KEY'].present? ? { 'X-API-Key' => ENV['GH_PROXY_API_KEY'] } : {}
-    
+
+    base_url = ENV["GH_PROXY_API_KEY"].present? ? "https://gh-proxy.hackclub.com/gh" : "https://api.github.com"
+    headers = ENV["GH_PROXY_API_KEY"].present? ? { "X-API-Key" => ENV["GH_PROXY_API_KEY"] } : {}
+
     begin
       http = Net::HTTP.new(URI(base_url).host, URI(base_url).port)
       http.use_ssl = true
       http.read_timeout = 15
       http.open_timeout = 5
-      
+
       uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits?since=#{siege_start.iso8601}&per_page=100")
       request = Net::HTTP::Get.new(uri)
       headers.each { |k, v| request[k] = v }
-      request['Accept'] = 'application/vnd.github+json'
-      
+      request["Accept"] = "application/vnd.github+json"
+
       response = http.request(request)
       unless response.is_a?(Net::HTTPSuccess)
         render json: { error: "GitHub API error: #{response.code}" }, status: :service_unavailable
         return
       end
-      
+
       commits = JSON.parse(response.body)
-      
+
       before_siege_count = 0
       begin
         count_uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits?until=#{siege_start.iso8601}&per_page=1")
         count_request = Net::HTTP::Get.new(count_uri)
         headers.each { |k, v| count_request[k] = v }
-        count_request['Accept'] = 'application/vnd.github+json'
+        count_request["Accept"] = "application/vnd.github+json"
         count_response = http.request(count_request)
-        
+
         if count_response.is_a?(Net::HTTPSuccess)
-          link_header = count_response['Link']
+          link_header = count_response["Link"]
           if link_header && link_header.include?('rel="last"')
             last_match = link_header.match(/page=(\d+)>; rel="last"/)
             before_siege_count = last_match ? last_match[1].to_i : JSON.parse(count_response.body).length
@@ -228,52 +228,52 @@ class YswsFinalReviewController < ApplicationController
       rescue
         before_siege_count = 0
       end
-      
+
       bump_pattern = /^Bump\s+[\w@\/-]+\s+from\s+[\d.]+\s+to\s+[\d.]+/i
       stats_fetched = 0
-      
+
       formatted_commits = commits.map do |commit|
-        message = commit.dig('commit', 'author', 'date')
-        message_first_line = commit.dig('commit', 'message')&.split("\n")&.first
-        is_version_bump = bump_pattern.match?(message_first_line || '')
-        
+        message = commit.dig("commit", "author", "date")
+        message_first_line = commit.dig("commit", "message")&.split("\n")&.first
+        is_version_bump = bump_pattern.match?(message_first_line || "")
+
         stats = nil
         if !is_version_bump && stats_fetched < 30
           begin
             stats_uri = URI("#{base_url}/repos/#{owner}/#{repo}/commits/#{commit['sha']}")
             stats_request = Net::HTTP::Get.new(stats_uri)
             headers.each { |k, v| stats_request[k] = v }
-            stats_request['Accept'] = 'application/vnd.github+json'
+            stats_request["Accept"] = "application/vnd.github+json"
             stats_response = http.request(stats_request)
             if stats_response.is_a?(Net::HTTPSuccess)
               commit_data = JSON.parse(stats_response.body)
-              stats = commit_data['stats']
+              stats = commit_data["stats"]
               stats_fetched += 1
             end
           rescue
             # Skip stats on error
           end
         end
-        
+
         {
-          sha: commit['sha'],
-          date: commit.dig('commit', 'author', 'date'),
+          sha: commit["sha"],
+          date: commit.dig("commit", "author", "date"),
           message: message_first_line,
-          author: commit.dig('commit', 'author', 'name'),
-          additions: stats&.dig('additions'),
-          deletions: stats&.dig('deletions')
+          author: commit.dig("commit", "author", "name"),
+          additions: stats&.dig("additions"),
+          deletions: stats&.dig("deletions")
         }
       end
-      
+
       result = {
         commits: formatted_commits,
         before_siege_count: before_siege_count,
         siege_start: siege_start.iso8601,
         total_since_siege: commits.length
       }
-      
+
       Rails.cache.write(cache_key, result, expires_in: 4.hours)
-      
+
       render json: result
     rescue => e
       Rails.logger.error "GitHub commits fetch error: #{e.message}"
@@ -299,11 +299,11 @@ class YswsFinalReviewController < ApplicationController
 
   def normalize_url(url)
     return nil if url.blank?
-    
+
     normalized = url.to_s.downcase.strip
-    normalized = normalized.sub(/^https?:\/\//, '')
-    normalized = normalized.sub(/^www\./, '')
-    normalized = normalized.chomp('/')
+    normalized = normalized.sub(/^https?:\/\//, "")
+    normalized = normalized.sub(/^www\./, "")
+    normalized = normalized.chomp("/")
     normalized
   end
 
@@ -342,7 +342,7 @@ class YswsFinalReviewController < ApplicationController
       PII_FIELDS.each do |field|
         record_value = record[field.to_sym]
         other_value = other[field.to_sym]
-        
+
         if record_value.to_s.strip.downcase != other_value.to_s.strip.downcase
           pii_differences << {
             field: field,
@@ -378,36 +378,36 @@ class YswsFinalReviewController < ApplicationController
       ].map { |f| "fields[]=#{URI.encode_www_form_component(f)}" }.join("&")
 
       uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?#{fields_param}")
-      
+
       all_records = []
       offset = nil
-      
+
       loop do
         paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
         response = make_airtable_request(:get, paginated_uri)
-        
+
         break unless response[:success]
-        
+
         response[:data]["records"]&.each do |raw|
           all_records << format_record_for_duplicate(raw)
         end
-        
+
         offset = response[:data]["offset"]
         break unless offset
       end
-      
+
       all_records
     end
   end
 
   def format_record_for_duplicate(raw_record)
     fields = raw_record["fields"]
-    
+
     {
       id: raw_record["id"],
       first_name: fields["First Name"],
       last_name: fields["Last Name"],
-      full_name: [fields["First Name"], fields["Last Name"]].compact.join(" "),
+      full_name: [ fields["First Name"], fields["Last Name"] ].compact.join(" "),
       slack_username: fields["Slack Username"],
       email: fields["Email"],
       playable_url: fields["Playable URL"],
@@ -547,9 +547,9 @@ class YswsFinalReviewController < ApplicationController
     return nil unless api_key && base_id
 
     uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}/#{record_id}")
-    
+
     response = make_airtable_request(:get, uri)
-    
+
     if response[:success]
       format_record(response[:data])
     else
@@ -567,22 +567,22 @@ class YswsFinalReviewController < ApplicationController
     Rails.cache.fetch("ysws_unreviewed_count:#{base_id}:#{table_id}:v1", expires_in: 60.seconds) do
       filter_formula = URI.encode_www_form_component("AND(NOT({Final review done?}), {Squashed into} = BLANK())")
       uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}?filterByFormula=#{filter_formula}&fields%5B%5D=First%20Name")
-      
+
       count = 0
       offset = nil
-      
+
       loop do
         paginated_uri = offset ? URI("#{uri}&offset=#{offset}") : uri
         response = make_airtable_request(:get, paginated_uri)
-        
+
         break unless response[:success]
-        
+
         count += response[:data]["records"]&.length || 0
         offset = response[:data]["offset"]
-        
+
         break unless offset
       end
-      
+
       count
     end
   end
@@ -603,9 +603,9 @@ class YswsFinalReviewController < ApplicationController
     return { success: false, error: "Airtable credentials not configured" } unless api_key && base_id
 
     uri = URI("https://api.airtable.com/v0/#{base_id}/#{table_id}/#{record_id}")
-    
+
     response = make_airtable_request(:patch, uri, { fields: fields })
-    
+
     if response[:success]
       invalidate_count_cache
       { success: true }
@@ -647,7 +647,7 @@ class YswsFinalReviewController < ApplicationController
 
   def format_record(raw_record)
     fields = raw_record["fields"]
-    
+
     screenshot_url = nil
     if fields["Screenshot"]&.any?
       screenshot_data = fields["Screenshot"].first
@@ -658,7 +658,7 @@ class YswsFinalReviewController < ApplicationController
       id: raw_record["id"],
       first_name: fields["First Name"],
       last_name: fields["Last Name"],
-      full_name: [fields["First Name"], fields["Last Name"]].compact.join(" "),
+      full_name: [ fields["First Name"], fields["Last Name"] ].compact.join(" "),
       slack_username: fields["Slack Username"],
       email: fields["Email"],
       screenshot_url: screenshot_url,

@@ -476,7 +476,7 @@ class ProjectsController < ApplicationController
     def set_project
       begin
         @project = Project.find(params.expect(:id))
-        
+
         # Check if project is hidden and user is not super admin
         if @project.hidden? && !current_user&.super_admin?
           Rails.logger.warn "[Project] Hidden project #{params[:id]} accessed by non-super-admin user #{current_user&.id}"
@@ -484,7 +484,7 @@ class ProjectsController < ApplicationController
             format.html { redirect_to root_path, alert: "Project not found." }
             format.json { render json: { error: "Project not found" }, status: :not_found }
           end
-          return
+          nil
         end
       rescue ActiveRecord::RecordNotFound
         Rails.logger.warn "[Project] Project with ID #{params[:id]} not found for user #{current_user&.id}"
@@ -505,7 +505,7 @@ class ProjectsController < ApplicationController
       # Build list of allowed parameters - time_override_days only for admins
       allowed_params = [ :name, :repo_url, :demo_url, :description, :screenshot, { hackatime_projects: [] } ]
       allowed_params << :time_override_days if can_access_admin?
-      
+
       permitted_params = params.expect(project: allowed_params)
 
       # Clean up hackatime_projects array - remove empty strings and nil values
@@ -534,12 +534,12 @@ class ProjectsController < ApplicationController
 
     def check_project_ownership
       # For show action, allow any signed-in user to view
-      if action_name == 'show'
+      if action_name == "show"
         unless user_signed_in?
           redirect_to root_path, alert: "You must be signed in to view projects."
         end
         # If user is signed in, allow them to view any project
-        return
+        nil
       else
         # For edit/update/submit actions, require ownership or admin
         unless @project.user == current_user || can_access_admin?

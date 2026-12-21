@@ -1,5 +1,5 @@
 class Admin::PhysicalItemsController < AdminController
-  before_action :set_physical_item, only: [:show, :edit, :update, :destroy]
+  before_action :set_physical_item, only: [ :show, :edit, :update, :destroy ]
 
   def index
     @physical_items = PhysicalItem.all.order(:name)
@@ -16,7 +16,7 @@ class Admin::PhysicalItemsController < AdminController
     @physical_item = PhysicalItem.new(physical_item_params)
 
     if @physical_item.save
-      redirect_to admin_physical_items_path, notice: 'Physical item was successfully created.'
+      redirect_to admin_physical_items_path, notice: "Physical item was successfully created."
     else
       render :new, status: :unprocessable_entity
     end
@@ -27,7 +27,7 @@ class Admin::PhysicalItemsController < AdminController
 
   def update
     if @physical_item.update(physical_item_params)
-      redirect_to admin_physical_items_path, notice: 'Physical item was successfully updated.'
+      redirect_to admin_physical_items_path, notice: "Physical item was successfully updated."
     else
       render :edit, status: :unprocessable_entity
     end
@@ -35,7 +35,7 @@ class Admin::PhysicalItemsController < AdminController
 
   def destroy
     @physical_item.destroy
-    redirect_to admin_physical_items_path, notice: 'Physical item was successfully deleted.'
+    redirect_to admin_physical_items_path, notice: "Physical item was successfully deleted."
   end
 
   private

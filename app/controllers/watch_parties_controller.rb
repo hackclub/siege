@@ -1,6 +1,6 @@
 class WatchPartiesController < ApplicationController
-  before_action :require_admin_access, only: [:new, :create, :update_state, :destroy]
-  before_action :set_watch_party, only: [:show, :update_state, :destroy]
+  before_action :require_admin_access, only: [ :new, :create, :update_state, :destroy ]
+  before_action :set_watch_party, only: [ :show, :update_state, :destroy ]
 
   def index
     @watch_parties = WatchParty.order(created_at: :desc)
@@ -15,7 +15,7 @@ class WatchPartiesController < ApplicationController
 
   def create
     @watch_party = WatchParty.new(watch_party_params)
-    
+
     if @watch_party.save
       redirect_to watch_party_path(@watch_party), notice: "Watch party created! Video is being processed..."
     else
@@ -29,9 +29,9 @@ class WatchPartiesController < ApplicationController
       is_playing: params[:is_playing] == "true",
       last_updated_at: Time.current
     )
-    
+
     @watch_party.broadcast_state
-    
+
     head :ok
   end
 

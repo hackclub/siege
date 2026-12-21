@@ -224,7 +224,7 @@ class User < ApplicationRecord
   def can_manage_users?
     admin? || super_admin?
   end
-  
+
   def can_review?
     reviewer? || admin? || super_admin?
   end

@@ -13,7 +13,7 @@ class HomeController < ApplicationController
     @current_project = helpers.current_week_project
     @effective_goal_secs = helpers.current_week_effective_hour_goal * 3600
     @week_secs_for_wave = @current_user&.week_seconds_time.to_f || 0
-    
+
     respond_to do |format|
       format.html
       format.json do
@@ -21,7 +21,7 @@ class HomeController < ApplicationController
           week_secs: @week_secs_for_wave,
           effective_goal_secs: @effective_goal_secs,
           today_message: helpers.today_coding_message,
-          weekly_stats_html: render_to_string(partial: 'home/weekly_stats_content', formats: [:html])
+          weekly_stats_html: render_to_string(partial: "home/weekly_stats_content", formats: [ :html ])
         }
       end
     end

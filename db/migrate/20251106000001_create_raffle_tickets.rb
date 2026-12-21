@@ -14,8 +14,8 @@ class CreateRaffleTickets < ActiveRecord::Migration[8.0]
       t.timestamps
     end
 
-    add_index :raffle_tickets, [:raffle_item_name, :used]
-    add_index :raffle_tickets, [:raffle_item_name, :winner]
+    add_index :raffle_tickets, [ :raffle_item_name, :used ]
+    add_index :raffle_tickets, [ :raffle_item_name, :winner ]
     add_index :raffle_tickets, :purchased_at
     add_index :raffle_tickets, :raffle_drawing_id
   end

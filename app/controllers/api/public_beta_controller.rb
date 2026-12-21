@@ -25,15 +25,15 @@ class Api::PublicBetaController < ApplicationController
       if project.effective_time_range && project.effective_time_range[0] && project.effective_time_range[1]
         projs = ApplicationController.helpers.hackatime_projects_for_user(project.user, *project.effective_time_range)
         total_seconds = 0
-        
+
         project.hackatime_projects.each do |project_name|
           match = projs.find { |p| p["name"].to_s == project_name.to_s }
           total_seconds += match&.dig("total_seconds") || 0
         end
-        
+
         hours = (total_seconds / 3600.0).round(1)
       end
-      
+
       {
         id: project.id,
         name: project.name,
@@ -78,15 +78,15 @@ class Api::PublicBetaController < ApplicationController
     if project.effective_time_range && project.effective_time_range[0] && project.effective_time_range[1]
       projs = ApplicationController.helpers.hackatime_projects_for_user(project.user, *project.effective_time_range)
       total_seconds = 0
-      
+
       project.hackatime_projects.each do |project_name|
         match = projs.find { |p| p["name"].to_s == project_name.to_s }
         total_seconds += match&.dig("total_seconds") || 0
       end
-      
+
       hours = (total_seconds / 3600.0).round(1)
     end
-    
+
     render json: {
       id: project.id,
       name: project.name,

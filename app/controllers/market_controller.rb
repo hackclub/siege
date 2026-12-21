@@ -1,7 +1,7 @@
 class MarketController < ApplicationController
   before_action :require_authentication
   before_action :require_address, only: [ :purchase, :set_main_device ]
-  before_action :check_market_enabled, except: [:user_coins]
+  before_action :check_market_enabled, except: [ :user_coins ]
   before_action :check_not_banned
 
   def index
@@ -17,10 +17,10 @@ class MarketController < ApplicationController
     @purchasable_cosmetics = Cosmetic.purchasable
                                     .where.not(name: purchased_cosmetic_names)
                                     .includes(image_attachment: :blob)
-    
+
     # Get all purchasable physical items (can be bought multiple times)
     @purchasable_physical_items = PhysicalItem.purchasable.includes(image_attachment: :blob)
-    
+
     # Check if user is in supported region for regular tech tree
     @user_in_supported_region = user_in_supported_region?
   end
@@ -85,7 +85,7 @@ class MarketController < ApplicationController
 
         # Check purchase limits (static, dynamic, or infinite)
         purchased_count = current_user.shop_purchases.where(item_name: item_name).count
-        
+
         if tech_tree_item[:dynamicMaxPurchases]
           # Dynamic purchase limit
           max_purchases = calculate_dynamic_max_purchases(tech_tree_item[:dynamicMaxPurchases], current_user)
@@ -268,7 +268,7 @@ class MarketController < ApplicationController
     ActiveRecord::Base.transaction do
       current_user.lock!
       current_user.reload
-      
+
       # Add coins back to user
       current_user.increment!(:coins, total_refund)
 
@@ -371,7 +371,7 @@ class MarketController < ApplicationController
     if user&.main_device
       tech_tree_data.each do |category_name, category_data|
         next unless category_data["branches"]
-        
+
         # Check if the user's main device exists in this category's branches
         if category_data["branches"][user.main_device]
           category_data["branches"][user.main_device].each do |direction, item|
@@ -439,7 +439,7 @@ class MarketController < ApplicationController
     else
       base_purchases = user.shop_purchases.where(item_name: base_item_title).count
     end
-    
+
     base_purchases + additional_count
   end
 

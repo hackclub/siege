@@ -44,14 +44,14 @@ class WatchParty < ApplicationRecord
     return unless video.attached?
 
     allowed_types = %w[
-      video/mp4 
-      video/quicktime 
-      video/x-msvideo 
+      video/mp4
+      video/quicktime
+      video/x-msvideo
       video/webm
       video/x-matroska
       video/avi
     ]
-    
+
     unless video.content_type.in?(allowed_types)
       errors.add(:video, "must be a video file (MP4, MOV, AVI, MKV, or WebM)")
     end

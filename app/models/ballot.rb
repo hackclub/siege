@@ -12,7 +12,7 @@ class Ballot < ApplicationRecord
   def voted?
     voted
   end
-  
+
   def multiple_ballots_allowed?
     user && Flipper.enabled?(:allow_multiple_ballots, user)
   end

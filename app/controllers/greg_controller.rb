@@ -6,7 +6,7 @@ class GregController < ApplicationController
                       .where(status: [ "submitted", "pending_voting", "waiting_for_review", "finished" ])
 
     # Filter out hidden projects by default, unless super admin explicitly shows them
-    @show_hidden = current_user&.super_admin? && params[:show_hidden] == 'true'
+    @show_hidden = current_user&.super_admin? && params[:show_hidden] == "true"
     unless @show_hidden
       @projects = @projects.where(hidden: false)
     end
@@ -133,10 +133,10 @@ class GregController < ApplicationController
     end
 
     @project = Project.find(params[:id])
-    
+
     # Skip screenshot validation when hiding project
     @project.skip_screenshot_validation!
-    
+
     if @project.update(hidden: true)
       render json: { success: true, message: "Project '#{@project.name}' has been hidden." }
     else
@@ -153,10 +153,10 @@ class GregController < ApplicationController
     end
 
     @project = Project.find(params[:id])
-    
+
     # Skip screenshot validation when unhiding project
     @project.skip_screenshot_validation!
-    
+
     if @project.update(hidden: false)
       render json: { success: true, message: "Project '#{@project.name}' has been unhidden." }
     else
@@ -171,41 +171,41 @@ class GregController < ApplicationController
   def generate_fraud_leaderboard(week_number)
     week_range = ApplicationController.helpers.week_date_range(week_number)
     return [] unless week_range
-    
+
     week_start_date = Date.parse(week_range[0]).beginning_of_day
     week_end_date = Date.parse(week_range[1]).end_of_day
 
     # Count fraud reviews by actor (the person doing the reviewing, not being reviewed)
     reviewer_counts = Hash.new(0)
-    
+
     # Look through all users' audit logs to find fraud review actions
     User.where.not(audit_logs: []).find_each do |user|
       user.audit_logs.each do |log|
         next unless log["action"] == "Project fraud status updated"
-        
+
         log_time = Time.parse(log["timestamp"]) rescue nil
         next unless log_time && log_time >= week_start_date && log_time <= week_end_date
-        
+
         # Count the action for the actor (reviewer), not the user being reviewed
         actor_id = log["actor_id"]
         next unless actor_id
-        
+
         reviewer_counts[actor_id] += 1
       end
     end
-    
+
     # Convert to array with user objects and sort
     fraud_actions = []
     reviewer_counts.each do |actor_id, count|
       reviewer = User.find_by(id: actor_id)
       next unless reviewer
-      
+
       fraud_actions << {
         user: reviewer,
         count: count
       }
     end
-    
+
     fraud_actions.sort_by { |entry| -entry[:count] }
   end
 
@@ -226,7 +226,7 @@ class GregController < ApplicationController
                      .where(status: [ "submitted", "pending_voting", "waiting_for_review", "finished" ])
 
     # Apply hidden filter (same logic as index action)
-    show_hidden = current_user&.super_admin? && (safe_params[:show_hidden] == 'true' || safe_params["show_hidden"] == 'true')
+    show_hidden = current_user&.super_admin? && (safe_params[:show_hidden] == "true" || safe_params["show_hidden"] == "true")
     unless show_hidden
       projects = projects.where(hidden: false)
     end

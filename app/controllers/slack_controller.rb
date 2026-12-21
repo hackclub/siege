@@ -12,7 +12,7 @@ class SlackController < ApplicationController
 
     # Handle event callbacks
     event_data = params[:event]
-    
+
     if event_data && event_data[:type] == "message" && event_data[:channel_type] == "im"
       # This is a direct message to the bot
       handle_direct_message(event_data)

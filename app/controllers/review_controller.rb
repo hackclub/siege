@@ -108,7 +108,7 @@ class ReviewController < ApplicationController
     stonemason_feedback = params[:stonemason_feedback]
     reviewer_video = params[:reviewer_video]
     include_reviewer_handle = params[:include_reviewer_handle] == true || params[:include_reviewer_handle] == "true"
-    
+
     unless %w[accept accept_not_following_theme reject add_comment].include?(review_status)
       render json: { success: false, error: "Invalid review status" }
       return
@@ -129,13 +129,13 @@ class ReviewController < ApplicationController
         return
       end
     end
-    
+
     # Store old feedback and video to check for changes
     old_feedback = @project.stonemason_feedback
     old_video_attached = @project.reviewer_video.attached?
     feedback_changed = old_feedback != stonemason_feedback
     video_changed = reviewer_video.present?
-    
+
     # Determine new project status based on review status
     new_project_status = case review_status
     when "accept"
@@ -147,19 +147,19 @@ class ReviewController < ApplicationController
     when "add_comment"
       @project.status # Keep current status
     end
-    
+
     # Skip screenshot validation
     @project.skip_screenshot_validation!
-    
+
     begin
       # Update stonemason feedback
       @project.update!(stonemason_feedback: stonemason_feedback)
-      
+
       # Attach video if provided
       if reviewer_video.present?
         @project.reviewer_video.attach(reviewer_video)
       end
-      
+
       # Update project status if needed
       if new_project_status != @project.status
         @project.update_status!(new_project_status, current_user, private_notes)
@@ -174,10 +174,10 @@ class ReviewController < ApplicationController
             reviewer_name: current_user.name,
             message: private_notes
           }
-          
+
           new_logs = @project.logs + [ log_entry ]
           @project.update!(logs: new_logs)
-          
+
           # Add audit log entry
           @project.user.add_audit_log(
             action: "Project review comment added",
@@ -190,7 +190,7 @@ class ReviewController < ApplicationController
           )
         end
       end
-      
+
       # Add audit log entry for stonemason feedback if it was updated
       if feedback_changed || video_changed
         @project.user.add_audit_log(
@@ -206,12 +206,12 @@ class ReviewController < ApplicationController
           }
         )
       end
-      
+
       # Send appropriate Slack notification
       SlackNotificationService.new.send_review_notification(@project, review_status, feedback_changed, video_changed, current_user, include_reviewer_handle)
-      
-      render json: { 
-        success: true, 
+
+      render json: {
+        success: true,
         message: "Review submitted successfully"
       }
     rescue => e
@@ -228,7 +228,7 @@ class ReviewController < ApplicationController
     begin
       # Remove the video attachment
       @project.reviewer_video.purge
-      
+
       # Add audit log entry
       @project.user.add_audit_log(
         action: "Reviewer video removed",
@@ -238,9 +238,9 @@ class ReviewController < ApplicationController
           "project_id" => @project.id
         }
       )
-      
-      render json: { 
-        success: true, 
+
+      render json: {
+        success: true,
         message: "Reviewer video removed successfully"
       }
     rescue => e
@@ -254,51 +254,51 @@ class ReviewController < ApplicationController
   def generate_review_leaderboard(week_number)
     week_range = helpers.week_date_range(week_number)
     return [] unless week_range
-    
+
     week_start_date = Date.parse(week_range[0]).beginning_of_day
     week_end_date = Date.parse(week_range[1]).end_of_day
 
     # Count review actions by actor (the person doing the reviewing, not being reviewed)
     reviewer_counts = Hash.new(0)
-    
+
     # Look through all users' audit logs to find review actions
     User.where.not(audit_logs: []).find_each do |user|
       user.audit_logs.each do |log|
-        review_action = log["action"] == "Project reviewed" || 
+        review_action = log["action"] == "Project reviewed" ||
                        log["action"] == "Project status updated" ||
                        log["action"] == "Stonemason feedback updated" ||
                        log["action"]&.include?("Coins") && log["action"]&.include?("admin")
         next unless review_action
-        
+
         log_time = Time.parse(log["timestamp"]) rescue nil
         next unless log_time && log_time >= week_start_date && log_time <= week_end_date
-        
+
         # Count the action for the actor (reviewer), not the user being reviewed
         actor_id = log["actor_id"]
         next unless actor_id
-        
+
         reviewer_counts[actor_id] += 1
       end
     end
-    
+
     # Convert to array with user objects and sort
     review_actions = []
     reviewer_counts.each do |actor_id, count|
       reviewer = User.find_by(id: actor_id)
       next unless reviewer
-      
+
       review_actions << {
         user: reviewer,
         count: count
       }
     end
-    
+
     review_actions.sort_by { |entry| -entry[:count] }
   end
 
   def set_project
     @project = Project.find(params[:id])
-    
+
     # Check if project is hidden and user is not super admin
     if @project.hidden? && !current_user&.super_admin?
       redirect_to review_index_path, alert: "Project not found."

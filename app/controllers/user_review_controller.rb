@@ -33,7 +33,7 @@ class UserReviewController < ApplicationController
     @per_page = 50
     @current_page = (params[:page] || 1).to_i
     @total_count = @users.count
-    @total_pages = [(@total_count.to_f / @per_page).ceil, 1].max
+    @total_pages = [ (@total_count.to_f / @per_page).ceil, 1 ].max
 
     offset = (@current_page - 1) * @per_page
     @users = @users.offset(offset).limit(@per_page)
@@ -50,7 +50,7 @@ class UserReviewController < ApplicationController
 
     @project_data = @projects.map do |project|
       week_number = view_context.week_number_for_date(project.created_at)
-      time_seconds = view_context.user_hackatime_time_for_projects(@user, [project], project.effective_time_range)
+      time_seconds = view_context.user_hackatime_time_for_projects(@user, [ project ], project.effective_time_range)
       effective_goal = view_context.effective_hour_goal(@user, week_number)
       raw_hours = time_seconds / 3600.0
       goal_met = raw_hours >= (effective_goal - 0.167)
@@ -115,7 +115,7 @@ class UserReviewController < ApplicationController
 
       time_seconds = 0
       if project&.hackatime_projects&.any?
-        time_seconds = view_context.user_hackatime_time_for_projects(user, [project], project.effective_time_range)
+        time_seconds = view_context.user_hackatime_time_for_projects(user, [ project ], project.effective_time_range)
       end
 
       stats[user.id] = {
@@ -186,7 +186,7 @@ class UserReviewController < ApplicationController
 
       time_seconds = 0
       if project&.hackatime_projects&.any?
-        time_seconds = view_context.user_hackatime_time_for_projects(user, [project], project.effective_time_range)
+        time_seconds = view_context.user_hackatime_time_for_projects(user, [ project ], project.effective_time_range)
       end
       raw_hours = time_seconds / 3600.0
       goal_met = raw_hours >= (effective_goal - 0.167)

@@ -439,12 +439,12 @@ class SyncUserToAirtableJob < ApplicationJob
     if existing_record
       # Update existing record
       fields.each { |k, v| existing_record[k] = v }
-      with_rate_limit_retry(operation: "update") { table.batch_update([existing_record]) }
+      with_rate_limit_retry(operation: "update") { table.batch_update([ existing_record ]) }
       Rails.logger.info "[SyncUserToAirtableJob] Updated user #{user.id} in Airtable"
     else
       # Create new record
       record = table.new(fields)
-      with_rate_limit_retry(operation: "create") { table.batch_create([record]) }
+      with_rate_limit_retry(operation: "create") { table.batch_create([ record ]) }
       Rails.logger.info "[SyncUserToAirtableJob] Created user #{user.id} in Airtable"
     end
   rescue => e
@@ -492,7 +492,7 @@ class SyncUserToAirtableJob < ApplicationJob
       fields[FIELD_IDS[:state]] = address.state
       fields[FIELD_IDS[:country]] = address.human_country || address.country
     else
-      [:first_name, :last_name, :shipping_name, :birthday, :line_one, :line_two, :city, :postcode, :state, :country].each do |key|
+      [ :first_name, :last_name, :shipping_name, :birthday, :line_one, :line_two, :city, :postcode, :state, :country ].each do |key|
         fields[FIELD_IDS[key]] = nil
       end
     end
@@ -521,7 +521,7 @@ class SyncUserToAirtableJob < ApplicationJob
         week_end_date = Date.parse(range[1])
         shipped = user.projects
           .where(created_at: week_start_date.beginning_of_day..week_end_date.end_of_day)
-          .where(status: ['submitted', 'pending_voting', 'waiting_on_review', 'finished'])
+          .where(status: [ "submitted", "pending_voting", "waiting_on_review", "finished" ])
           .exists?
       end
       fields[WEEK_SHIPPED_FIELD_IDS[week_num]] = shipped
@@ -592,7 +592,7 @@ class SyncUserToAirtableJob < ApplicationJob
       has_fw16 = user_has_purchase?(user, "framework_16_upgrade_12")
       has_fw13 = user_has_purchase?(user, "framework_13_upgrade")
       Rails.logger.info "[SyncUserToAirtableJob] User #{user.id} main_device check: main_device=#{user.main_device}, has_fw16=#{has_fw16}, has_fw13=#{has_fw13}"
-      
+
       if has_fw16
         return "Framework 16"
       elsif has_fw13
@@ -634,7 +634,7 @@ class SyncUserToAirtableJob < ApplicationJob
 
     # Get all user's shop purchases for debugging
     all_purchases = user.shop_purchases.pluck(:item_name)
-    
+
     # Count purchases by item_name
     purchase_counts = user.shop_purchases
       .where(item_name: all_searchable_names)
@@ -702,7 +702,7 @@ class SyncUserToAirtableJob < ApplicationJob
   def user_has_purchase?(user, item_id)
     lookups = tech_tree_lookups
     title = lookups[:id_to_title][item_id]
-    search_names = [item_id, title].compact
+    search_names = [ item_id, title ].compact
     result = user.shop_purchases.exists?(item_name: search_names)
     Rails.logger.debug "[SyncUserToAirtableJob] user_has_purchase? user=#{user.id}, item_id=#{item_id}, title=#{title}, search_names=#{search_names.inspect}, result=#{result}"
     result
@@ -735,7 +735,7 @@ class SyncUserToAirtableJob < ApplicationJob
   # Count purchases for multiple item IDs that share the same title (e.g., ram_12/ram_13 both have "+8GB RAM")
   # Handles mixed storage: some by ID, some by title - counts all unique matches
   def user_purchase_count_for_items(user, item_ids, shared_title)
-    all_names = item_ids + [shared_title]
+    all_names = item_ids + [ shared_title ]
     user.shop_purchases.where(item_name: all_names).count
   end
 
@@ -826,17 +826,17 @@ class SyncUserToAirtableJob < ApplicationJob
     # Count USB expansion cards purchased (framework_12 and framework_13 mainboard branches)
     # Use user_purchase_count_for_items to avoid double-counting when stored by title
     usb_expansion_cards = user_purchase_count_for_items(
-      user, ["expansion_card_12", "expansion_card_13"], "USB Expansion Card"
+      user, [ "expansion_card_12", "expansion_card_13" ], "USB Expansion Card"
     )
 
     # Count fancy expansion cards purchased (framework_12 and framework_13 mainboard branches)
     fancy_expansion_cards = user_purchase_count_for_items(
-      user, ["fancy_expansion_card_12", "fancy_expansion_card_13"], "Fancy Expansion Card"
+      user, [ "fancy_expansion_card_12", "fancy_expansion_card_13" ], "Fancy Expansion Card"
     )
 
     # Normal = 4 (base) + USB bought - fancy bought
     normal_count = 4 + usb_expansion_cards - fancy_expansion_cards
-    normal_count = [normal_count, 0].max
+    normal_count = [ normal_count, 0 ].max
 
     {
       normal: normal_count,
@@ -886,7 +886,7 @@ class SyncUserToAirtableJob < ApplicationJob
 
     # RAM cost (static USD: $80 for base 8GB + $80 per upgrade)
     # Count by ID first, then fall back to title for legacy (avoiding double-count)
-    ram_count = user_purchase_count_for_items(user, ["ram_12", "ram_13"], "+8GB RAM")
+    ram_count = user_purchase_count_for_items(user, [ "ram_12", "ram_13" ], "+8GB RAM")
     # US users get free RAM (base + upgrades) for 16GB (1 upgrade) or 32GB (3 upgrades)
     if country_code == "US" && (ram_count == 1 || ram_count == 3)
       base_ram_cost_usd = 0
@@ -910,10 +910,10 @@ class SyncUserToAirtableJob < ApplicationJob
 
     # Storage expansion cards (static USD)
     storage_card_250gb_count = user_purchase_count_for_items(
-      user, ["storage_expansion_card_12", "storage_expansion_card_13"], "250GB Storage Expansion Card"
+      user, [ "storage_expansion_card_12", "storage_expansion_card_13" ], "250GB Storage Expansion Card"
     )
     storage_card_1tb_count = user_purchase_count_for_items(
-      user, ["big_storage_expansion_card_12", "big_storage_expansion_card_13"], "1TB Storage Expansion Card"
+      user, [ "big_storage_expansion_card_12", "big_storage_expansion_card_13" ], "1TB Storage Expansion Card"
     )
     storage_cards_cost_usd = (storage_card_250gb_count * STATIC_USD_PRICING[:storage_card_250gb]) +
                              (storage_card_1tb_count * STATIC_USD_PRICING[:storage_card_1tb])
@@ -991,7 +991,7 @@ class SyncUserToAirtableJob < ApplicationJob
 
     # CPU Upgrade (i3 -> i5 for FW12, or base -> Ultra 7 for FW13)
     # Check both FW12 and FW13 IDs since item_name depends on user's main_device
-    if user_has_purchase_any?(user, ["cpu_12", "cpu_13"])
+    if user_has_purchase_any?(user, [ "cpu_12", "cpu_13" ])
       cost_local += device_pricing[:cpu_upgrade_i5]
     end
 
@@ -1001,12 +1001,12 @@ class SyncUserToAirtableJob < ApplicationJob
     end
 
     # CPU Upgrade 2: Ultra 5 125H (FW12) or Ryzen AI 7 350 (FW13)
-    if user_has_purchase_any?(user, ["cpu2_12", "cpu2_13"])
+    if user_has_purchase_any?(user, [ "cpu2_12", "cpu2_13" ])
       cost_local += device_pricing[:cpu_upgrade_ultra5]
     end
 
     # CPU Upgrade 3: Ryzen AI 5 340 (FW12) or Ultra 7 165H (FW13)
-    if user_has_purchase_any?(user, ["cpu3_12", "cpu3_13"])
+    if user_has_purchase_any?(user, [ "cpu3_12", "cpu3_13" ])
       cost_local += device_pricing[:cpu_upgrade_ryzen_ai5]
     end
 
@@ -1039,9 +1039,9 @@ class SyncUserToAirtableJob < ApplicationJob
 
   def user_ssd_tier(user)
     # Use user_has_purchase_any? to avoid double-counting when stored by title
-    if user_has_purchase_any?(user, ["ssd_2tb_12", "ssd_2tb_13"])
+    if user_has_purchase_any?(user, [ "ssd_2tb_12", "ssd_2tb_13" ])
       :ssd_2tb
-    elsif user_has_purchase_any?(user, ["ssd_12", "ssd_13"])
+    elsif user_has_purchase_any?(user, [ "ssd_12", "ssd_13" ])
       :ssd_1tb
     else
       :ssd_500gb
@@ -1097,7 +1097,7 @@ class SyncUserToAirtableJob < ApplicationJob
     attempt = 0
     begin
       attempt += 1
-      return yield
+      yield
     rescue => e
       if rate_limit_error?(e) && attempt < max_attempts
         wait = rate_limit_wait_seconds(e)

@@ -3,13 +3,13 @@ class CheckDuplicatesJob < ApplicationJob
 
   def perform
     Rails.logger.info "[CheckDuplicatesJob] Starting job execution"
-    
+
     # Check if required environment variable is present
     unless ENV["UNIFIED_DB_INTEGRATION_AIRTABLE_KEY"].present?
       Rails.logger.error "[CheckDuplicatesJob] Missing UNIFIED_DB_INTEGRATION_AIRTABLE_KEY environment variable"
       return
     end
-    
+
     begin
       records_to_check = source_table.all(
         max_records: 10,
@@ -60,7 +60,7 @@ class CheckDuplicatesJob < ApplicationJob
         return
       end
     end
-    
+
     Rails.logger.info "[CheckDuplicatesJob] Job execution completed"
   rescue => e
     Rails.logger.error "[CheckDuplicatesJob] Job failed with error: #{e.message}"

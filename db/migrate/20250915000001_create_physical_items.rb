@@ -1,6 +1,6 @@
 class CreatePhysicalItems < ActiveRecord::Migration[8.0]
   disable_ddl_transaction!
-  
+
   def change
     create_table :physical_items do |t|
       t.string :name, null: false
