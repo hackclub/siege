@@ -36,7 +36,7 @@ class HomeController < ApplicationController
     provided_key = params[:admin_key]
     expected_key = ENV["ADMIN_KEY"]
 
-    if expected_key.present? && provided_key&.strip == expected_key&.strip
+    if expected_key.present? && ActiveSupport::SecurityUtils.secure_compare(provided_key.to_s.strip, expected_key.strip)
       render json: { success: true, message: "Admin key verified! Please select your rank." }
     else
       render json: { success: false, message: "Invalid key." }, status: :unauthorized

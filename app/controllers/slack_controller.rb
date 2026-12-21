@@ -1,6 +1,7 @@
 class SlackController < ApplicationController
   protect_from_forgery with: :null_session
   skip_before_action :require_authentication
+  before_action :verify_slack_signature
 
   def events
     # Handle Slack URL verification challenge
@@ -24,6 +25,16 @@ class SlackController < ApplicationController
   end
 
   private
+
+  def verify_slack_signature
+    secret = ENV["SLACK_SIGNING_SECRET"]
+    timestamp = request.headers["X-Slack-Request-Timestamp"].to_s
+    signature = request.headers["X-Slack-Signature"].to_s
+    return head :unauthorized if secret.blank? || (Time.now.to_i - timestamp.to_i).abs > 300
+
+    expected = "v0=" + OpenSSL::HMAC.hexdigest("SHA256", secret, "v0:#{timestamp}:#{request.raw_post}")
+    head :unauthorized unless ActiveSupport::SecurityUtils.secure_compare(expected, signature)
+  end
 
   def handle_direct_message(event_data)
     user_slack_id = event_data[:user]

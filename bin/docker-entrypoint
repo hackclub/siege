@@ -1,9 +1,6 @@
-#!/bin/bash -e
+#!/usr/bin/env ruby
+# ruby rather than bash: the hardened runtime image has no shell
 
-# Enable jemalloc for reduced memory usage and latency.
-if [ -z "${LD_PRELOAD+x}" ]; then
-    LD_PRELOAD=$(find /usr/lib -name libjemalloc.so.2 -print -quit)
-    export LD_PRELOAD
-fi
+system("ruby", "bin/rails", "db:prepare", exception: true) if ARGV.include?("server")
 
-exec "${@}"
+exec(*ARGV)

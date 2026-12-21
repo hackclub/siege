@@ -26,7 +26,7 @@ class AirtableWebhooksController < ApplicationController
   private
 
   def valid_webhook_request?
-    return true if WEBHOOK_SECRET.blank?
+    return false if WEBHOOK_SECRET.blank?
 
     provided_secret = request.headers["X-Airtable-Webhook-Secret"] ||
                       request.headers["Authorization"]&.sub(/^Bearer\s+/, "") ||
@@ -38,9 +38,9 @@ class AirtableWebhooksController < ApplicationController
   def process_webhook_payload(payload)
     slack_id = payload["slack_id"]
 
-    if slack_id.blank?
-      Rails.logger.warn "[AirtableWebhook] No slack_id in payload"
-      return { status: "error", message: "No slack_id provided" }
+    unless slack_id.is_a?(String) && slack_id.match?(/\A[A-Z0-9]+\z/)
+      Rails.logger.warn "[AirtableWebhook] Missing or invalid slack_id in payload"
+      return { status: "error", message: "No valid slack_id provided" }
     end
 
     user = User.find_by(slack_id: slack_id)
