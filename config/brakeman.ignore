@@ -1,0 +1,31 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "1cc481ffc2a0dd8272a2ade157da30e007155b72ac93e4b644f132edd2784409",
+      "check_name": "FileAccess",
+      "message": "Model attribute used in file name",
+      "file": "app/jobs/transcode_video_job.rb",
+      "line": 34,
+      "link": "https://brakemanscanner.org/docs/warning_types/file_access/",
+      "code": "File.open(Rails.root.join(\"tmp\", \"transcoded_#{WatchParty.find(watch_party_id).id}.webm\"))",
+      "confidence": "Weak",
+      "note": "filename is built from an integer record id, not user input"
+    },
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "8de6b1dc0b64ef80a0aa980743d63daca4550b6732f558dcaafaa68baa3e3aad",
+      "check_name": "FileAccess",
+      "message": "Model attribute used in file name",
+      "file": "app/jobs/transcode_video_job.rb",
+      "line": 48,
+      "link": "https://brakemanscanner.org/docs/warning_types/file_access/",
+      "code": "File.delete(Rails.root.join(\"tmp\", \"transcoded_#{WatchParty.find(watch_party_id).id}.webm\"))",
+      "confidence": "Weak",
+      "note": "filename is built from an integer record id, not user input"
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}
