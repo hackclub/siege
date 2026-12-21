@@ -975,9 +975,9 @@ function showItemModal(item, canPurchase) {
   const content = document.getElementById('shop-modal-content');
   
   let purchaseButton = '';
-  const escapedName = escapeHtml(item.name).replace(/'/g, "\\'");
+  const nameArg = JSON.stringify(String(item.name)).replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
   if (canPurchase) {
-    purchaseButton = `<button class="betting-button" onclick="purchaseShopItemFromModal(${item.id}, ${item.cost}, '${escapedName}')">Purchase for ${escapeHtml(String(item.cost))} coins</button>`;
+    purchaseButton = `<button class="betting-button" onclick="purchaseShopItemFromModal(${item.id}, ${item.cost}, ${nameArg})">Purchase for ${escapeHtml(String(item.cost))} coins</button>`;
   } else if (item.remaining <= 0) {
     purchaseButton = `<button class="betting-button" disabled>Out of Stock</button>`;
   } else {

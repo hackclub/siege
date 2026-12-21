@@ -922,7 +922,7 @@
           prefetchQueue.push(queueItem);
           
           // Prefetch commits for this record
-          if (data.record.code_url && data.record.code_url.includes('github.com')) {
+          if (isGithubUrl(data.record.code_url)) {
             fetch(`/admin/ysws-final-review/github-commits?code_url=${encodeURIComponent(data.record.code_url)}`, {
               headers: { 'Accept': 'application/json' }
             })
@@ -1376,6 +1376,14 @@
     return html;
   }
 
+  function isGithubUrl(url) {
+    try {
+      return new URL(url).hostname === 'github.com';
+    } catch {
+      return false;
+    }
+  }
+
   function loadGitHubCommits(codeUrl, cachedCommits = null) {
     const container = document.getElementById('commit-container');
     if (!container || !codeUrl) {
@@ -1383,7 +1391,7 @@
       return;
     }
 
-    if (!codeUrl.includes('github.com')) {
+    if (!isGithubUrl(codeUrl)) {
       container.innerHTML = '<div class="commit-loading">Non-GitHub repo</div>';
       return;
     }

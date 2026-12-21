@@ -1,6 +1,4 @@
 class Api::PublicBetaController < ApplicationController
-  # Skip CSRF protection for API endpoints
-  skip_before_action :verify_authenticity_token
   # Skip authentication for public API
   skip_before_action :require_authentication
 
